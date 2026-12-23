@@ -1,0 +1,460 @@
+# VectorForge — Development Progress Tracker
+
+**Initialized:** 23 December 2026  
+**Last updated:** 23 December 2026 (tracker initialization)  
+**Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
+**Design baseline:** DESIGN.md v1.0  
+**Development rules:** AGENTS.md  
+**Repository inspection:** Pending — actual VectorForge source repository has not been inspected.
+
+> This is a living status document. The initial rows are NOT_STARTED (no verified implementation in this tracker), not evidence that there is no existing code on the student's computer. Reconcile with actual repository and test evidence before updating them. Do not infer that implementation is complete merely because architecture documents exist.
+
+## 1. Current development snapshot
+
+| Indicator | Current recorded value |
+|---|---|
+| Architecture documents prepared | 4/4 (including this tracker) |
+| Total implementation tasks | 114 |
+| Core/baseline tasks | 94 |
+| Stretch tasks | 20 |
+| Verified completed tasks | 0/114 |
+| Verified core/baseline tasks completed | 0/94 |
+| Verified completed phases | 0 |
+| Implementation tests executed | Not verified |
+| Benchmarks executed | Not verified |
+| Latest Git commit | Not inspected |
+| Current phase | P01 — Core Foundation |
+| Next proposed tasks | P01-T01 and P01-T02 — project setup and enums |
+| Implementation approval | Pending; inspect repository and propose scope first |
+| Academic AI-use permission | Not confirmed for AI-generated submission code |
+| Submission target | 20 January 2027 (competition schedule) |
+
+Core completion percentage = DONE non-stretch tasks / 94 * 100. Total completion = DONE tasks / 114 * 100. A deferred stretch task is not counted as DONE. Only count phases whose defined applicable gate has passed; optional phases may instead be marked DEFERRED.
+
+## 2. How Codex must maintain this file
+
+Keep task IDs aligned with the approved plan. Read all four master documents, inspect the source tree, current branch, actual tests and relevant history before changing status. Preserve user edits. Update individual task rows and their associated evidence in the same session; recompute summary counts and phase status from rows. Never mark a task DONE on the basis of generated code alone.
+
+| Status | Meaning |
+|---|---|
+| NOT_STARTED | No verified work recorded |
+| DESIGN_REVIEW | Task design prepared and under review |
+| APPROVED | Student has approved scope and permitted assistance |
+| IN_PROGRESS | Implementation underway |
+| BLOCKED | Waiting for a dependency, decision or correction |
+| TESTED | Tests/evidence recorded but review or gate still pending |
+| DONE | Approved scope implemented, evidence checked and accepted |
+| DEFERRED | Stretch task postponed or removed from current release; reason required |
+
+Use stable evidence IDs (EV-001, EV-002...), decision IDs (DEC-001...), issue IDs (ISS-001...) and session IDs (SES-001...). Record exact commands, observed outcomes, relevant relative paths and commit hash if one actually exists. Do not fabricate dates, durations, tests, recall, performance numbers or Git activity. If a regression invalidates an earlier completion, reopen the task, explain why, and update summary counts.
+
+Priority: M = explicitly mandatory task; B = baseline enhancement; Core = task inherited from a non-optional phase in the implementation plan; S = stretch. M/B/Core count toward the core/baseline tracker. P10/P11 and P12-T10/T11 are optional and must not block the critical path.
+
+## 3. Master document preparation
+
+| File | Status | Evidence |
+|---|---|---|
+| AGENTS.md | Prepared | Repository instructions based on finalized Python/NumPy architecture |
+| DESIGN.md | Prepared | Technical specification v1.0 |
+| IMPLEMENTATION_PLAN.md | Prepared | 114 ordered tasks across 13 phases |
+| PROGRESS.md | Prepared | This initialized task tracker |
+
+These documents have been created; placement in the student's local repository is not verified.
+
+## 4. Phase progress summary
+
+| Phase | Scope | Tasks | Core / stretch | DONE | Status |
+|---|---|---:|---:|---:|---|
+| P01 | Core Foundation | 11 | 11 / 0 | 0 | NOT_STARTED |
+| P02 | Binary Storage Foundation | 5 | 5 / 0 | 0 | NOT_STARTED |
+| P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
+| P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
+| P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
+| P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
+| P07 | Exact Search and Query Engine | 8 | 8 / 0 | 0 | NOT_STARTED |
+| P08 | IVF and Custom K-Means | 10 | 10 / 0 | 0 | NOT_STARTED |
+| P09 | Persistent Index, Save/Load and Integrity | 8 | 8 / 0 | 0 | NOT_STARTED |
+| P10 | Additional ANN Algorithms (optional) | 7 | 0 / 7 | 0 | NOT_STARTED |
+| P11 | Database and Performance Features (optional) | 11 | 0 / 11 | 0 | NOT_STARTED |
+| P12 | SDK, CLI and Document Intelligence | 11 | 9 / 2 | 0 | NOT_STARTED |
+| P13 | Benchmarks, Experimental Analysis and Submission | 14 | 14 / 0 | 0 | NOT_STARTED |
+
+Critical path: P01 -> P02 -> P03 -> P04 -> P05 -> P06 -> P07 -> P08 -> P09 -> P12 -> P13. P10 and P11 are stretch work, not prerequisites for the demo or submission. Run tests and preliminary experiments continuously.
+
+## 5. Detailed task tracker
+
+All initial statuses are NOT_STARTED; evidence links are intentionally blank (—). Refer to the same task ID in IMPLEMENTATION_PLAN.md for dependencies, implementation approach and acceptance requirements. Add evidence references rather than copying long logs into each row.
+
+### P01 — Core Foundation
+
+**Phase gate:** Importable package, validation tests, representation experiment, student review. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P01-T01 | Project setup / pyproject.toml | M | NOT_STARTED | Inspect repo, propose initial scope |
+| P01-T02 | core/enums.py | M | NOT_STARTED | Inspect repo, propose initial scope |
+| P01-T03 | core/models.py | M | NOT_STARTED | — |
+| P01-T04 | core/exceptions.py | M | NOT_STARTED | — |
+| P01-T05 | core/config.py | B | NOT_STARTED | — |
+| P01-T06 | core/validator.py: schema | M | NOT_STARTED | — |
+| P01-T07 | core/validator.py: vector/record | M | NOT_STARTED | — |
+| P01-T08 | core/validator.py: query/batch | M | NOT_STARTED | — |
+| P01-T09 | tests/test_core.py | M | NOT_STARTED | — |
+| P01-T10 | benchmarks/vector_representation.py | B | NOT_STARTED | — |
+| P01-T11 | Documentation review | B | NOT_STARTED | — |
+
+### P02 — Binary Storage Foundation
+
+**Phase gate:** Golden binary fixtures, exact header and entry sizes, safe I/O. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P02-T01 | storage/binary_file.py | Core | NOT_STARTED | — |
+| P02-T02 | storage/file_header.py | Core | NOT_STARTED | — |
+| P02-T03 | storage/record_codec.py | Core | NOT_STARTED | — |
+| P02-T04 | Binary corruption tests | Core | NOT_STARTED | — |
+| P02-T05 | I/O microbenchmark | Core | NOT_STARTED | — |
+
+### P03 — Physical Storage Engine
+
+**Phase gate:** Four-file association, row/block access, bounds checks. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P03-T01 | storage/base_store.py | Core | NOT_STARTED | — |
+| P03-T02 | storage/vector_store.py | Core | NOT_STARTED | — |
+| P03-T03 | storage/payload_store.py | Core | NOT_STARTED | — |
+| P03-T04 | storage/metadata_store.py | Core | NOT_STARTED | — |
+| P03-T05 | storage/record_directory.py | Core | NOT_STARTED | — |
+| P03-T06 | memory/memory_mapper.py | Core | NOT_STARTED | — |
+| P03-T07 | memory/block_reader.py | Core | NOT_STARTED | — |
+| P03-T08 | Storage integration fixtures | Core | NOT_STARTED | — |
+| P03-T09 | Storage benchmark | Core | NOT_STARTED | — |
+
+### P04 — Database and Collection Management
+
+**Phase gate:** Separate collections, immutable schema, catalog and ownership tests. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P04-T01 | catalog/catalog_manager.py | Core | NOT_STARTED | — |
+| P04-T02 | catalog/manifest_manager.py (initial) | Core | NOT_STARTED | — |
+| P04-T03 | database.py | Core | NOT_STARTED | — |
+| P04-T04 | collection.py | Core | NOT_STARTED | — |
+| P04-T05 | Catalog/collection integration | Core | NOT_STARTED | — |
+
+### P05 — Durable Writes, Bulk Insertion and Recovery
+
+**Phase gate:** Atomic bulk visibility, recovery and restart tests. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P05-T01 | Manifest validation/publication | Core | NOT_STARTED | — |
+| P05-T02 | consistency/commit_manager.py | Core | NOT_STARTED | — |
+| P05-T03 | storage/bulk_writer.py | Core | NOT_STARTED | — |
+| P05-T04 | collection.py insert/bulk_insert/get | Core | NOT_STARTED | — |
+| P05-T05 | consistency/recovery_manager.py | Core | NOT_STARTED | — |
+| P05-T06 | Fault injection | Core | NOT_STARTED | — |
+| P05-T07 | Memory mapping lifecycle | Core | NOT_STARTED | — |
+| P05-T08 | Bulk/storage benchmark | Core | NOT_STARTED | — |
+
+### P06 — Similarity Computation and Top-K
+
+**Phase gate:** Independent metric fixtures, deterministic Top-K, microbenchmark. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P06-T01 | computation/dot_product.py | Core | NOT_STARTED | — |
+| P06-T02 | computation/euclidean.py | Core | NOT_STARTED | — |
+| P06-T03 | computation/normalization.py | Core | NOT_STARTED | — |
+| P06-T04 | computation/cosine.py | Core | NOT_STARTED | — |
+| P06-T05 | computation/topk.py | Core | NOT_STARTED | — |
+| P06-T06 | Kernel tests | Core | NOT_STARTED | — |
+| P06-T07 | Microbenchmark | Core | NOT_STARTED | — |
+
+### P07 — Exact Search and Query Engine
+
+**Phase gate:** End-to-end exact search and reliable ground truth. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P07-T01 | indexes/base_index.py | Core | NOT_STARTED | — |
+| P07-T02 | indexes/brute_force.py | Core | NOT_STARTED | — |
+| P07-T03 | query/candidate_manager.py | Core | NOT_STARTED | — |
+| P07-T04 | query/query_planner.py | Core | NOT_STARTED | — |
+| P07-T05 | query/query_executor.py | Core | NOT_STARTED | — |
+| P07-T06 | query/result_builder.py | Core | NOT_STARTED | — |
+| P07-T07 | collection.py search/search_with_stats | Core | NOT_STARTED | — |
+| P07-T08 | Exact benchmark / ground truth | Core | NOT_STARTED | — |
+
+### P08 — IVF and Custom K-Means
+
+**Phase gate:** Custom IVF, exhaustive-probe parity, initial measured comparison. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P08-T01 | indexes/ivf/kmeans.py initialization | Core | NOT_STARTED | — |
+| P08-T02 | kmeans.py Lloyd training | Core | NOT_STARTED | — |
+| P08-T03 | centroids.py spherical K-Means | Core | NOT_STARTED | — |
+| P08-T04 | Final centroid assignment | Core | NOT_STARTED | — |
+| P08-T05 | inverted_lists.py | Core | NOT_STARTED | — |
+| P08-T06 | ivf_index.py candidate discovery | Core | NOT_STARTED | — |
+| P08-T07 | Planner integration | Core | NOT_STARTED | — |
+| P08-T08 | collection.py build_index | Core | NOT_STARTED | — |
+| P08-T09 | IVF correctness suite | Core | NOT_STARTED | — |
+| P08-T10 | Initial ANN experiments | Core | NOT_STARTED | — |
+
+### P09 — Persistent Index, Save/Load and Integrity
+
+**Phase gate:** Index reload without training, save/load and fallback tests. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P09-T01 | indexes/index_registry.py | Core | NOT_STARTED | — |
+| P09-T02 | indexes/index_serializer.py save | Core | NOT_STARTED | — |
+| P09-T03 | index_serializer.py load | Core | NOT_STARTED | — |
+| P09-T04 | Manifest index publication | Core | NOT_STARTED | — |
+| P09-T05 | collection save | Core | NOT_STARTED | — |
+| P09-T06 | database load_collection | Core | NOT_STARTED | — |
+| P09-T07 | Persistence/fault tests | Core | NOT_STARTED | — |
+| P09-T08 | Persistence measurements | Core | NOT_STARTED | — |
+
+### P10 — Additional ANN Algorithms (optional)
+
+**Phase gate:** If undertaken: custom ANN, tests, persistence and measured comparison. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P10-T01 | LSH projections/hash | S | NOT_STARTED | — |
+| P10-T02 | LSH bucket index/search | S | NOT_STARTED | — |
+| P10-T03 | LSH persistence | S | NOT_STARTED | — |
+| P10-T04 | HNSW graph foundation | S | NOT_STARTED | — |
+| P10-T05 | HNSW insertion/search | S | NOT_STARTED | — |
+| P10-T06 | HNSW persistence | S | NOT_STARTED | — |
+| P10-T07 | Comparative analysis | S | NOT_STARTED | — |
+
+### P11 — Database and Performance Features (optional)
+
+**Phase gate:** If undertaken: correctness, compatibility and measured benefit. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P11-T01 | Dynamic index insertion / update | S | NOT_STARTED | — |
+| P11-T02 | deletion_manager.py | S | NOT_STARTED | — |
+| P11-T03 | compaction_manager.py | S | NOT_STARTED | — |
+| P11-T04 | query/metadata_filter.py | S | NOT_STARTED | — |
+| P11-T05 | Cluster-local vector layout | S | NOT_STARTED | — |
+| P11-T06 | Scalar quantization | S | NOT_STARTED | — |
+| P11-T07 | Product Quantization | S | NOT_STARTED | — |
+| P11-T08 | Parallel processing | S | NOT_STARTED | — |
+| P11-T09 | Custom buffer pool | S | NOT_STARTED | — |
+| P11-T10 | Adaptive query planner | S | NOT_STARTED | — |
+| P11-T11 | C++ native acceleration | S | NOT_STARTED | — |
+
+### P12 — SDK, CLI and Document Intelligence
+
+**Phase gate:** Runnable SDK and practical retrieval of actual chunks with provenance. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P12-T01 | SDK packaging | M | NOT_STARTED | — |
+| P12-T02 | examples/basic_search.py | M | NOT_STARTED | — |
+| P12-T03 | cli/main.py | B | NOT_STARTED | — |
+| P12-T04 | applications/.../document_parser.py | M | NOT_STARTED | — |
+| P12-T05 | chunker.py | M | NOT_STARTED | — |
+| P12-T06 | embedding_generator.py | M | NOT_STARTED | — |
+| P12-T07 | document_ingestion.py | M | NOT_STARTED | — |
+| P12-T08 | semantic_search.py | M | NOT_STARTED | — |
+| P12-T09 | Demo scenario | B | NOT_STARTED | — |
+| P12-T10 | context_builder.py/document_generator.py | S | NOT_STARTED | — |
+| P12-T11 | api/ and web UI | S | NOT_STARTED | — |
+
+### P13 — Benchmarks, Experimental Analysis and Submission
+
+**Phase gate:** All FRs, benchmarks, tests, documentation, demo and submission audit. **Gate status:** Not verified.
+
+| Task ID | Module / activity | Priority | Status | Evidence / next action |
+|---|---|---|---|---|
+| P13-T01 | benchmarks/dataset_generator.py | Core | NOT_STARTED | — |
+| P13-T02 | query_generator.py | Core | NOT_STARTED | — |
+| P13-T03 | ground_truth.py | Core | NOT_STARTED | — |
+| P13-T04 | benchmark_runner.py | Core | NOT_STARTED | — |
+| P13-T05 | parameter_sweep.py | Core | NOT_STARTED | — |
+| P13-T06 | metrics_collector.py | Core | NOT_STARTED | — |
+| P13-T07 | build_memory_benchmark.py | Core | NOT_STARTED | — |
+| P13-T08 | results_exporter.py | Core | NOT_STARTED | — |
+| P13-T09 | plot_generator.py | Core | NOT_STARTED | — |
+| P13-T10 | Experimental report | Core | NOT_STARTED | — |
+| P13-T11 | Regression / stress | Core | NOT_STARTED | — |
+| P13-T12 | README and docs | Core | NOT_STARTED | — |
+| P13-T13 | Demo video | Core | NOT_STARTED | — |
+| P13-T14 | Submission audit | Core | NOT_STARTED | — |
+
+## 6. Phase 1 immediate execution checklist
+
+Do not start storage implementation before the Phase 1 gate. The student's first coding session must be limited to repository setup and enumerations unless separately approved.
+
+- [ ] Place the four master Markdown documents at the VectorForge repository root.
+- [ ] Inspect existing files, branch and Git status; note whether project is empty.
+- [ ] Confirm Python version, virtual environment and permitted AI-use scope.
+- [ ] Review P01-T01 and P01-T02 with the student; obtain approval before modifications.
+- [ ] Set up package metadata and canonical enums; run focused import/enum tests.
+- [ ] Record actual evidence and review before starting P01-T03.
+- [ ] Implement and validate remaining core models, exceptions, config and record/query/batch validation.
+- [ ] Execute Phase 1 tests and NumPy representation experiment.
+- [ ] Review student understanding and verify phase gate.
+
+### Start-of-session environment record
+
+| Field | Observed value |
+|---|---|
+| Repository path | Not inspected |
+| Branch | Not inspected |
+| HEAD commit | Not inspected |
+| OS / Python version | Not inspected |
+| NumPy / pytest versions | Not inspected |
+| Virtual environment | Not inspected |
+| Existing test baseline | Not inspected |
+| Student approval / AI-use scope | Pending confirmation |
+
+### Proposed first Codex prompt
+
+> Read AGENTS.md, DESIGN.md, IMPLEMENTATION_PLAN.md and PROGRESS.md. Inspect the actual repository, Git status and development environment. Reconcile existing progress with this tracker using evidence. Start only with P01-T01 and P01-T02: project setup and canonical enumerations. Describe files, dependencies, design, tests and acceptance criteria, and wait for approval before modifying files. Respect competition AI-use rules, and do not start storage, search, ANN or application modules. When the approved work is done, record commands, test outcomes, limitations and the next task in PROGRESS.md.
+
+## 7. Functional requirements traceability
+
+| Requirement | Plan tasks | Status | Evidence |
+|---|---|---|---|
+| FR1 Unique IDs and configurable dimensions | P01-T06/T07, P03-T05, P05-T04 | Not verified | — |
+| FR2 Three similarity metrics | P06-T01–T04 | Not verified | — |
+| FR3 Exact nearest-neighbor search | P07-T02–T07 | Not verified | — |
+| FR4 ANN from scratch | P08-T01–T09 | Not verified | — |
+| FR5 Configurable Top-K | P06-T05, P07-T05 | Not verified | — |
+| FR6 Bulk insertion and index construction | P05-T03/T04, P08-T08 | Not verified | — |
+| FR7 Disk save/load | P09-T02–T07 | Not verified | — |
+| FR8 Public interface | P12-T01/T02 | Not verified | — |
+| FR9 Benchmark against brute force | P13-T01–T10 | Not verified | — |
+| FR10 Practical demo | P12-T04–T09 | Not verified | — |
+
+## 8. Test and validation evidence log
+
+No VectorForge implementation tests have been verified in this tracker. Add a row after each meaningful run. Distinguish targeted test runs, full regression and manual inspection; record failures as well as passes.
+
+| Evidence ID | Date | Task(s) | Test command / fixture | Actual result (passed/failed/skipped) | Artifact or log path | Commit/revision |
+|---|---|---|---|---|---|---|
+| — | — | — | No verified run yet | Not run/verified | — | — |
+
+Test results should include counts, failure details and whether the test covered the applicable contract. For numerical accuracy, use independently calculated fixtures. For recovery, record injection point, observed outcome and committed state. For persistence, record whether index retraining was avoided. Attach or link logs from the repository, excluding secrets and private documents.
+
+## 9. Benchmark evidence register
+
+No benchmark numbers have been generated or verified. Use run IDs and raw results from benchmark scripts. A planned configuration is not measured evidence.
+
+| Dataset | N | D | Exact baseline | IVF experiment | Raw run ID / result path |
+|---|---:|---:|---|---|---|
+| Synthetic small | 1,000 | 128 | Not verified | Not verified | — |
+| Synthetic medium | 10,000 | 128 | Not verified | Not verified | — |
+| Synthetic large | 100,000 | 128 | Not verified | Not verified | — |
+| Real document embeddings | TBD | Model-dependent | Not verified | Not verified | — |
+| Million scale (stretch) | 1,000,000 | 128+ | Not verified | Not verified | — |
+
+| Run ID | Date | Config / seed | Recall@K | Mean / p95 latency | Build time | Memory | Speedup | Raw results / plot path |
+|---|---|---|---|---|---|---|---|---|
+| — | — | — | — | — | — | — | — | — |
+
+For every run record machine and OS, Python/NumPy/BLAS, thread count, dataset/query seeds, metric, K, nlist, nprobe, cache conditions, inclusion flags, fallback counts, timing boundaries and units. Compare same queries against optimized exact search; label empirical limitations. No guessed performance metrics.
+
+## 10. Architecture decisions and deviations
+
+The following are baseline design decisions inherited from DESIGN.md, not claims of tested optimality. Review them during the relevant implementation phase. New or changed decisions require student approval and an explicit reference to the affected design/plan section.
+
+| Decision ID | Topic | Current baseline | Validation task(s) | Status |
+|---|---|---|---|---|
+| DEC-001 | Language | Python + NumPy; C++ only after profiling and approval | P01-T10, P06-T07, optional P11-T11 | Design baseline |
+| DEC-002 | Data organization | Collection of compatible embeddings; actual chunk text and metadata optional | P01-T03/T07, P03-T08 | Design baseline |
+| DEC-003 | Physical layout | Packed Float32 rows, distinct payload/metadata files, 64-byte headers/directory entries | P02-T02/T03, P03-T02–T09 | Design baseline |
+| DEC-004 | Durability | Append-only writes and atomic manifest, single process | P05-T01–T07 | Design baseline |
+| DEC-005 | Memory | Read-only memmap and bounded blocks | P03-T06/T07/T09 | Design baseline |
+| DEC-006 | Algorithms | Exact three metrics; custom IVF/K-Means first | P06–P08 | Design baseline |
+| DEC-007 | Ranking | Deterministic tie order by ascending vector ID | P06-T05/T06, P07-T05 | Design baseline |
+| DEC-008 | Index consistency | Persist source generation/commit; stale ANN falls back to exact | P08-T07/T08, P09-T01–T07 | Design baseline |
+| DEC-009 | Optional work | P10/P11 and optional application features do not block mandatory delivery | P12/P13 | Design baseline |
+
+### New decision template
+
+```text
+Decision ID:
+Date / task ID:
+Existing design reference:
+Problem and observed evidence:
+Proposed choice:
+Alternatives considered:
+Correctness, complexity and compatibility impact:
+Tests / experiment needed:
+Student approval:
+Files / documentation changed:
+Outcome / evidence:
+```
+
+## 11. Blockers, issues and technical debt
+
+No implementation defect has been verified. The following entry conditions remain open; they are not reported code failures.
+
+| Issue ID | Task / scope | Issue or dependency | Severity | Status | Next action |
+|---|---|---|---|---|---|
+| ISS-001 | P01 | Actual repository/environment not inspected | Entry condition | OPEN | Inspect local repo and reconcile status |
+| ISS-002 | AGENTS.md | Organizer permission for AI-generated submission implementation code not confirmed | Scope condition | OPEN | Student confirms permitted usage; otherwise restrict assistance accordingly |
+| ISS-003 | P01-T01/T02 | Initial implementation scope not yet reviewed/approved in coding session | Entry condition | OPEN | Present first task design for approval |
+
+Add verified defects or technical debt with task, repro steps, impact, responsible next action and resolution evidence. Do not silently mark a blocked task complete.
+
+## 12. Session history and handoff
+
+| Session ID | Date | Scope | Observed outcome | Files / tests / commit |
+|---|---|---|---|---|
+| SES-001 | 2026-12-23 | Planning/documentation | Four master documents prepared; 114-task progress register initialized; source implementation unverified | No project code/test/commit evidence |
+
+### Session update template (copy per session)
+
+```text
+Session ID / date:
+Task IDs worked on:
+Repository branch / starting commit:
+Design approval and permitted assistance:
+Files changed:
+Implementation summary:
+Design deviations (DEC IDs):
+Tests run (commands and actual outcomes; EV IDs):
+Benchmark runs (IDs / artifacts):
+Issues or blockers (ISS IDs):
+Tasks completed / reopened / deferred:
+Updated counts and gate status:
+Commit hash (only if actually committed):
+Next task and prerequisite:
+Student review:
+```
+
+### Current handoff
+
+- Current phase: P01.
+- Next scope: P01-T01/P01-T02 only; repository inspection and approval first.
+- Dependencies: master documents in local repository, Python environment, permitted AI-use decision.
+- Expected outcome: installable package with stable metric/dtype/index/storage enums and appropriate first tests.
+- Stop before P01-T03 until review. Do not create any physical storage files or search implementation in this initial scope.
+
+## 13. Final submission readiness
+
+- [ ] FR1–FR10 demonstrated and linked to actual evidence.
+- [ ] All mandatory/core baseline acceptance gates passed.
+- [ ] Tests executed and recorded; known failures or unsupported platforms disclosed.
+- [ ] Benchmark results and parameter sweep plots backed by raw data at 1K, 10K, 100K, with D >= 128.
+- [ ] Exact and approximate search, correct Top-K, disk persistence and stale-index safety demonstrated.
+- [ ] Actual chunk text and metadata retrieved in practical demo.
+- [ ] README install, execution, example and benchmark instructions verified.
+- [ ] Architecture, implementation plan and progress updated for approved decisions.
+- [ ] Public repository contains no private source documents, credentials or prohibited dependencies.
+- [ ] Accessible demo video <= 10 minutes linked from README.
+- [ ] Student can independently explain, justify and modify implementation.
+
+**Release status:** Not ready — implementation and benchmark evidence pending.
+
