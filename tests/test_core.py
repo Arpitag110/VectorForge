@@ -1,12 +1,29 @@
-"""Package and enumeration contracts from DESIGN.md section 4.1."""
+"""Package, enumeration and data model contracts from DESIGN.md section 4."""
 
 import json
+from dataclasses import FrozenInstanceError, fields, replace
+from datetime import UTC, datetime
 from enum import StrEnum
 from importlib import import_module
+from uuid import UUID
 
+import numpy as np
 import pytest
 
 from vectorforge.core.enums import DataType, DistanceMetric, IndexType, StorageType
+from vectorforge.core.models import (
+    CollectionManifest,
+    CollectionSchema,
+    IndexConfig,
+    IndexDescriptor,
+    Metadata,
+    RecordLocation,
+    SearchQuery,
+    SearchResult,
+    SearchStats,
+    Snapshot,
+    VectorRecord,
+)
 
 
 @pytest.mark.parametrize("module", ["vectorforge", "vectorforge.core", "vectorforge.core.enums"])
@@ -62,3 +79,262 @@ def test_strict_enum_input(enum_type: type[StrEnum]) -> None:
         for invalid in (member.value.upper(), f" {member.value}", f"{member.value} "):
             with pytest.raises(ValueError):
                 enum_type(invalid)
+
+
+@pytest.mark.parametrize("dimensions", [128, 384])
+def test_schema_defaults(dimensions: int) -> None:
+    before = datetime.now(UTC)
+    schema = CollectionSchema(name="docs", dimensions=dimensions, metric=DistanceMetric.COSINE)
+    other = CollectionSchema(name="images", dimensions=dimensions, metric=DistanceMetric.COSINE)
+    assert before <= schema.created_at <= datetime.now(UTC)
+    assert schema.created_at.tzinfo is UTC
+    assert schema.collection_id.version == 4
+    assert schema.collection_id != other.collection_id
+    assert schema.dimensions == dimensions
+    assert schema.dtype is DataType.FLOAT32
+    assert schema.schema_version == 1
+    assert schema.embedding_model is schema.embedding_model_version is None
+
+
+def test_schema_explicit_identity() -> None:
+    identity = UUID(int=123)
+    created = datetime(2026, 1, 1, tzinfo=UTC)
+    schema = CollectionSchema(
+        name="docs", dimensions=384, metric=DistanceMetric.DOT_PRODUCT,
+        collection_id=identity, created_at=created,
+        embedding_model="example", embedding_model_version="v2",
+    )
+    assert (schema.collection_id, schema.created_at) == (identity, created)
+    assert (schema.embedding_model, schema.embedding_model_version) == ("example", "v2")
+    assert schema.metric is DistanceMetric.DOT_PRODUCT
+
+
+@pytest.mark.parametrize("vector_id", [0, 2**64 - 1])
+def test_minimal_record(vector_id: int) -> None:
+    record = VectorRecord(vector_id=vector_id, embedding=np.ones(128, dtype=np.float32))
+    assert record.vector_id == vector_id
+    assert record.payload is record.metadata is None
+    assert record.embedding.shape == (128,)
+
+
+@pytest.mark.parametrize("payload", [None, "", "  पहली पंक्ति\nCafé 📝\t "])
+@pytest.mark.parametrize("metadata", [None, {}, {"available": True, "tags": [None, 2.5]}])
+def test_optional_record_content(payload: str | None, metadata: Metadata | None) -> None:
+    record = VectorRecord(
+        vector_id=1, embedding=np.ones(3, dtype=np.float32), payload=payload, metadata=metadata
+    )
+    assert record.payload == payload
+    assert record.metadata == metadata
+    if metadata is not None:
+        assert record.metadata is not metadata
+
+
+def test_chunks_and_result_do_not_share_nested_metadata() -> None:
+    source = {"document_id": "DOC001", "source": {"pages": [12, 13]}}
+    vector = np.ones(384, dtype=np.float32)
+    chunk = "  A vector represents a document chunk.\nदूसरी पंक्ति।  "
+    first = VectorRecord(vector_id=10001, embedding=vector, payload=chunk, metadata=source)
+    second = VectorRecord(vector_id=10002, embedding=vector, payload="Next.", metadata=source)
+    result = SearchResult(
+        vector_id=first.vector_id, rank=1, score=0.9, payload=first.payload, metadata=first.metadata
+    )
+    source["source"]["pages"].append(14)
+    assert first.payload == result.payload == chunk
+    assert first.metadata == second.metadata == result.metadata == {
+        "document_id": "DOC001", "source": {"pages": [12, 13]}
+    }
+    assert result.metadata is not None
+    result.metadata.clear()
+    assert first.metadata == second.metadata != {}
+    assert first.vector_id != second.vector_id
+    assert not np.shares_memory(first.embedding, second.embedding)
+    for item in (first, result):
+        assert "DOC001" not in repr(item)
+        assert "document chunk" not in repr(item)
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_vector_ownership_and_layout(dtype: type[np.floating]) -> None:
+    source = np.array([3, 7, -4, 8], dtype=dtype)[::2]
+    record = VectorRecord(vector_id=8, embedding=source)
+    query = SearchQuery(query_vector=source, top_k=1)
+    np.testing.assert_array_equal(source, [3, -4])
+    assert source.flags.writeable
+    source[:] = 0
+    assert not np.shares_memory(record.embedding, query.query_vector)
+    for vector in (record.embedding, query.query_vector):
+        np.testing.assert_array_equal(vector, [3, -4])
+        assert vector.dtype == np.float32
+        assert vector.flags.c_contiguous
+        assert not np.shares_memory(source, vector)
+        with pytest.raises(ValueError):
+            vector[0] = 10
+        with pytest.raises(ValueError):
+            vector.setflags(write=True)
+
+
+def test_location_defaults_and_empty_payload() -> None:
+    absent = RecordLocation(vector_id=10001, vector_row=42)
+    assert (absent.vector_id, absent.vector_row) == (10001, 42)
+    assert absent.flags == absent.payload_offset == absent.payload_length == 0
+    assert absent.metadata_offset == absent.metadata_length == 0
+    empty = replace(absent, flags=2, payload_offset=64)
+    assert empty.payload_length == 0 and empty.flags == 2
+    both = replace(empty, flags=6, payload_length=12, metadata_offset=128, metadata_length=2)
+    assert (both.flags, both.payload_offset, both.payload_length) == (6, 64, 12)
+    assert (both.metadata_offset, both.metadata_length) == (128, 2)
+
+
+def test_query_defaults() -> None:
+    query = SearchQuery(query_vector=np.ones(3, dtype=np.float32), top_k=1)
+    assert query.top_k == 1
+    assert query.index_type is query.nprobe is query.filter is None
+    assert not query.include_payload and not query.include_metadata
+    assert not query.guarantee_coverage
+
+
+@pytest.mark.parametrize("kind, probes", [(IndexType.IVF, 8), (IndexType.BRUTE_FORCE, None)])
+def test_query_options(kind: IndexType, probes: int | None) -> None:
+    criteria = {"tags": ["science"]}
+    query = SearchQuery(
+        query_vector=np.ones(3, dtype=np.float32), top_k=5, index_type=kind,
+        nprobe=probes, filter=criteria, include_payload=True,
+        include_metadata=True, guarantee_coverage=True,
+    )
+    criteria["tags"].clear()
+    assert query.filter == {"tags": ["science"]}
+    assert "science" not in repr(query)
+    assert (query.index_type, query.nprobe, query.top_k) == (kind, probes, 5)
+    assert query.include_payload and query.include_metadata and query.guarantee_coverage
+
+
+def test_result_defaults_and_negative_score() -> None:
+    result = SearchResult(vector_id=8, score=-1.25, rank=2)
+    assert (result.vector_id, result.score, result.rank) == (8, -1.25, 2)
+    assert result.payload is result.metadata is None
+    assert replace(result, payload="").payload == ""
+
+
+def test_stats_empty_and_fallback() -> None:
+    empty = SearchStats(
+        actual_index=IndexType.BRUTE_FORCE, candidate_count=0, distance_count=0,
+        centroid_distance_count=0, eligible_count_examined=0, elapsed_ns=100,
+        returned_count=0, storage_generation=2, commit_sequence=15,
+    )
+    assert empty.requested_index is empty.fallback_reason is None
+    assert empty.returned_count == empty.candidate_count == 0
+    fallback = replace(empty, requested_index=IndexType.IVF, fallback_reason="stale")
+    assert fallback.requested_index is IndexType.IVF
+    assert fallback.actual_index is IndexType.BRUTE_FORCE
+    assert fallback.fallback_reason == "stale"
+    assert (fallback.storage_generation, fallback.commit_sequence) == (2, 15)
+    approximate = replace(
+        empty, requested_index=IndexType.IVF, actual_index=IndexType.IVF,
+        candidate_count=10, distance_count=8, centroid_distance_count=4,
+        eligible_count_examined=8, returned_count=3,
+    )
+    assert approximate.actual_index == approximate.requested_index == IndexType.IVF
+    assert (approximate.candidate_count, approximate.distance_count) == (10, 8)
+    assert (approximate.centroid_distance_count, approximate.eligible_count_examined) == (4, 8)
+    assert (approximate.returned_count, approximate.elapsed_ns) == (3, 100)
+
+
+@pytest.mark.parametrize("kind", [IndexType.BRUTE_FORCE, IndexType.IVF])
+def test_index_config_defaults(kind: IndexType) -> None:
+    config = IndexConfig(index_type=kind, metric=DistanceMetric.EUCLIDEAN)
+    assert config.index_type is kind
+    assert config.metric is DistanceMetric.EUCLIDEAN
+    assert config.nlist is config.nprobe is None
+    assert (config.max_iterations, config.tolerance, config.seed) == (50, 1e-4, 42)
+    assert config.source_collection_id is None
+    assert config.source_storage_generation is config.source_commit_sequence is None
+
+
+def test_resolved_index_config() -> None:
+    config = IndexConfig(
+        index_type=IndexType.IVF, metric=DistanceMetric.COSINE, nlist=12, nprobe=3,
+        max_iterations=25, tolerance=0.001, seed=7, source_collection_id=UUID(int=1),
+        source_storage_generation=3, source_commit_sequence=21,
+    )
+    assert (config.nlist, config.nprobe, config.seed) == (12, 3, 7)
+    assert (config.max_iterations, config.tolerance) == (25, 0.001)
+    assert config.source_collection_id == UUID(int=1)
+    assert (config.source_storage_generation, config.source_commit_sequence) == (3, 21)
+
+
+def test_initial_manifest() -> None:
+    initial = CollectionManifest()
+    assert (initial.format_version, initial.storage_generation, initial.commit_sequence) == (1, 1, 0)
+    assert initial.committed_vector_rows == initial.active_vector_count == initial.directory_entries == 0
+    assert initial.payload_committed_bytes == initial.metadata_committed_bytes == 64
+    assert initial.index is None
+
+
+def test_published_index_is_protected() -> None:
+    descriptor: IndexDescriptor = {
+        "type": IndexType.IVF, "generation": 3, "built_for_commit": 9, "storage_generation": 1,
+    }
+    published = CollectionManifest(
+        commit_sequence=9, committed_vector_rows=10, active_vector_count=10,
+        directory_entries=10, payload_committed_bytes=512, metadata_committed_bytes=128,
+        index=descriptor,
+    )
+    assert published.index == descriptor
+    descriptor["generation"] = 4
+    assert published.index is not None and published.index["generation"] == 3
+    with pytest.raises(TypeError):
+        published.index["generation"] = 5
+    successor = replace(published, commit_sequence=10, index=None)
+    assert successor.index is None and published.commit_sequence == 9
+    assert (successor.payload_committed_bytes, successor.metadata_committed_bytes) == (512, 128)
+    assert (successor.committed_vector_rows, successor.active_vector_count) == (10, 10)
+
+
+@pytest.mark.parametrize("rows", [0, 2])
+def test_snapshot_borrows_readonly_views(rows: int) -> None:
+    schema = CollectionSchema(name="docs", dimensions=3, metric=DistanceMetric.COSINE)
+    manifest = CollectionManifest(
+        storage_generation=4, commit_sequence=12, committed_vector_rows=rows,
+        directory_entries=rows, active_vector_count=rows,
+    )
+    directory = {i + 10: RecordLocation(vector_id=i + 10, vector_row=i) for i in range(rows)}
+    matrix = np.arange(rows * 3, dtype=np.float32).reshape(rows, 3)
+    snapshot = Snapshot(schema=schema, manifest=manifest, directory=directory, vectors=matrix)
+    assert snapshot.collection_id == schema.collection_id
+    assert (snapshot.storage_generation, snapshot.commit_sequence) == (4, 12)
+    assert snapshot.directory == directory
+    with pytest.raises(TypeError):
+        snapshot.directory[99] = RecordLocation(vector_id=99, vector_row=0)
+    assert snapshot.vectors.shape == (rows, 3)
+    assert not snapshot.vectors.flags.writeable and matrix.flags.writeable
+    np.testing.assert_array_equal(snapshot.vectors, matrix)
+    if rows:
+        assert np.shares_memory(snapshot.vectors, matrix)
+        with pytest.raises(ValueError):
+            snapshot.vectors[0, 0] = 1
+        with pytest.raises(ValueError):
+            snapshot.vectors.setflags(write=True)
+    successor = replace(manifest, commit_sequence=13)
+    assert snapshot.commit_sequence == 12 and successor.commit_sequence == 13
+
+
+def test_model_classes_are_frozen_slotted_and_keyword_only() -> None:
+    for model in (
+        CollectionSchema, VectorRecord, RecordLocation, SearchQuery, SearchResult,
+        SearchStats, IndexConfig, CollectionManifest, Snapshot,
+    ):
+        assert model.__dataclass_params__.frozen
+        assert "__slots__" in vars(model)
+        assert all(item.kw_only for item in fields(model))
+    schema = CollectionSchema(name="docs", dimensions=3, metric=DistanceMetric.COSINE)
+    with pytest.raises(FrozenInstanceError):
+        setattr(schema, "dimensions", 5)
+
+
+def test_arrays_do_not_trigger_ambiguous_equality() -> None:
+    vector = np.ones(3, dtype=np.float32)
+    record = VectorRecord(vector_id=1, embedding=vector)
+    query = SearchQuery(query_vector=vector, top_k=1)
+    assert record != replace(record)
+    assert query != replace(query)
+    np.testing.assert_array_equal(record.embedding, query.query_vector)

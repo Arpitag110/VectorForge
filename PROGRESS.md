@@ -1,13 +1,13 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 23 December 2026 (SES-002)
+**Last updated:** 23 December 2026 (SES-003)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** Verified in SES-002 on main at 512c17e.
+**Repository inspection:** SES-003 started with a clean main at 2d9884d.
 
-> Two tasks are TESTED pending student review. Only DONE tasks count toward completion.
+> Student accepted P01-T01 and P01-T02. P01-T03 is TESTED pending review.
 
 ## 1. Current development snapshot
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 0/114 |
-| Verified core/baseline tasks completed | 0/94 |
+| Verified completed tasks | 2/114 (1.75%) |
+| Verified core/baseline tasks completed | 2/94 (2.13%) |
 | Verified completed phases | 0 |
-| Implementation tests executed | 17 passed in each environment (EV-003 to EV-005) |
+| Implementation tests executed | 49 passed in both environments (EV-008 and EV-009) |
 | Benchmarks executed | Not verified |
-| Latest Git commit | 512c17e (before local changes) |
+| Latest Git commit | 2d9884d (T01/T02) |
 | Current phase | P01 — Core Foundation |
-| Next proposed tasks | Review P01-T01 and P01-T02 before considering P01-T03 |
-| Implementation approval | P01-T01 and P01-T02 only |
+| Next proposed tasks | Student review of P01-T03 before considering P01-T04 |
+| Implementation approval | Through P01-T03 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -65,7 +65,7 @@ All four documents verified at the repository root in SES-002.
 
 | Phase | Scope | Tasks | Core / stretch | DONE | Status |
 |---|---|---:|---:|---:|---|
-| P01 | Core Foundation | 11 | 11 / 0 | 0 | IN_PROGRESS (2 TESTED) |
+| P01 | Core Foundation | 11 | 11 / 0 | 2 | IN_PROGRESS (18.18% DONE, 1 TESTED) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
@@ -91,9 +91,9 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
-| P01-T01 | Project setup / pyproject.toml | M | TESTED | EV-001 to EV-005, awaiting review |
-| P01-T02 | core/enums.py | M | TESTED | EV-003 to EV-005, awaiting review |
-| P01-T03 | core/models.py | M | NOT_STARTED | — |
+| P01-T01 | Project setup / pyproject.toml | M | DONE | EV-001 to EV-005, accepted in SES-003, commit 2d9884d |
+| P01-T02 | core/enums.py | M | DONE | EV-003 to EV-005, accepted in SES-003, commit 2d9884d |
+| P01-T03 | core/models.py | M | TESTED | EV-006 to EV-009, DEC-010 and DEC-011. Awaiting student review. |
 | P01-T04 | core/exceptions.py | M | NOT_STARTED | — |
 | P01-T05 | core/config.py | B | NOT_STARTED | — |
 | P01-T06 | core/validator.py: schema | M | NOT_STARTED | — |
@@ -299,7 +299,9 @@ Do not start storage implementation before the Phase 1 gate. The student's first
 - [x] Confirm Python version, virtual environment and permitted AI-use scope.
 - [x] Review P01-T01 and P01-T02 with the student; obtain approval before modifications.
 - [x] Set up package metadata and canonical enums; run focused import/enum tests.
-- [ ] Record actual evidence and review before starting P01-T03.
+- [x] Record actual evidence and review before starting P01-T03.
+- [x] Implement and test the nine P01-T03 data models.
+- [ ] Obtain student acceptance of P01-T03 before advancing.
 - [ ] Implement and validate remaining core models, exceptions, config and record/query/batch validation.
 - [ ] Execute Phase 1 tests and NumPy representation experiment.
 - [ ] Review student understanding and verify phase gate.
@@ -338,7 +340,7 @@ Do not start storage implementation before the Phase 1 gate. The student's first
 
 ## 8. Test and validation evidence log
 
-All checks used Windows and Python 3.13.7. Commands ran from the repository root unless indicated. Results apply to uncommitted changes on 512c17e.
+Checks used Windows and Python 3.13.7 from the repository root unless indicated. Each row identifies the base revision for local changes.
 
 | Evidence ID | Date | Task(s) | Test command / fixture | Actual result (passed/failed/skipped) | Artifact or log path | Commit/revision |
 |---|---|---|---|---|---|---|
@@ -347,6 +349,10 @@ All checks used Windows and Python 3.13.7. Commands ran from the repository root
 | EV-003 | 2026-12-23 | P01-T01/T02 | `.\.venv\Scripts\python.exe -m pytest -q tests/test_core.py` | 17 passed in 0.15s | tests/test_core.py | 512c17e + local |
 | EV-004 | 2026-12-23 | P01-T01/T02 | `.\.venv\Scripts\python.exe -m pytest -q` | Full suite, 17 passed in 0.07s | tests/test_core.py | 512c17e + local |
 | EV-005 | 2026-12-23 | P01-T01/T02 | `.\.venv-p01\Scripts\python.exe -m pytest -q` | Clean environment, 17 passed in 0.12s. Isolated import below succeeded. | tests/test_core.py | 512c17e + local |
+| EV-006 | 2026-12-23 | P01-T03 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k "not package_import and not canonical_members and not unknown_value and not strict_enum_input"` | 32 passed, 17 deselected in 0.78s | tests/test_core.py | 2d9884d + local |
+| EV-007 | 2026-12-23 | P01-T01/T02 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k "package_import or canonical_members or unknown_value or strict_enum_input"` | 17 passed, 32 deselected in 0.46s | tests/test_core.py | 2d9884d + local |
+| EV-008 | 2026-12-23 | P01-T01–T03 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider` | Full suite, 49 passed in 0.93s | tests/test_core.py | 2d9884d + local |
+| EV-009 | 2026-12-23 | P01-T01–T03 | `.\.venv-p01\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider` | Second environment, 49 passed in 0.78s | tests/test_core.py | 2d9884d + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -392,6 +398,8 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-007 | Ranking | Deterministic tie order by ascending vector ID | P06-T05/T06, P07-T05 | Design baseline |
 | DEC-008 | Index consistency | Persist source generation/commit; stale ANN falls back to exact | P08-T07/T08, P09-T01–T07 | Design baseline |
 | DEC-009 | Optional work | P10/P11 and optional application features do not block mandatory delivery | P12/P13 | Design baseline |
+| DEC-010 | Model ownership (DESIGN §§4, 15) | Frozen, slotted, keyword-only dataclasses. Records and queries copy vectors into independent read-only Float32 buffers. Metadata and filter dictionaries are deep copies, editable by their owners. Compare arrays explicitly. | P01-T03, EV-006 | Approved in SES-003 |
+| DEC-011 | Committed views (DESIGN §§4, 5.6) | Copy and protect the scalar index descriptor. Snapshots derive identity from schema and manifest and borrow read-only views. The future owner must keep backing data stable. | P01-T03, EV-006 | Approved in SES-003 |
 
 ### New decision template
 
@@ -427,6 +435,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 |---|---|---|---|---|
 | SES-001 | 2026-12-23 | Planning/documentation | Four master documents prepared; 114-task progress register initialized; source implementation unverified | No project code/test/commit evidence |
 | SES-002 | 2026-12-23 | P01-T01/T02 on main at 512c17e | Editable package and 12 identifiers across four StrEnum classes verified. Both TESTED pending review. No design deviations. | .gitignore, README.md, pyproject.toml, vectorforge/ and core/ initializers, core/enums.py, tests/test_core.py, PROGRESS.md. EV-001 to EV-005. No commit. |
+| SES-003 | 2026-12-23 | P01-T03 on main at 2d9884d | T01/T02 accepted. Student approved T03 design and implementation. Nine models reviewed against DESIGN §§4 and 15. No storage imports or new dependencies. T03 TESTED pending acceptance. | vectorforge/core/models.py, tests/test_core.py, PROGRESS.md. EV-006 to EV-009. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -451,10 +460,10 @@ Student review:
 ### Current handoff
 
 - Current phase: P01.
-- Await student review of P01-T01 and P01-T02.
-- Dependencies: master documents in local repository, Python environment, permitted AI-use decision.
-- P01-T03 (models) remains unstarted and requires approval.
-- Stop before P01-T03 until review. Do not create any physical storage files or search implementation in this initial scope.
+- Review P01-T03 using EV-006 to EV-009. The phase gate remains open.
+- Constructors assume compatible inputs. Raw input validation and domain errors are deferred to their planned tasks.
+- P01-T04 (exceptions) remains unstarted and requires approval.
+- No storage, index, search execution or benchmark work was performed.
 
 ## 13. Final submission readiness
 
