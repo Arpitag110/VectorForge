@@ -1,16 +1,18 @@
-"""Package, enumeration, data model and exception contracts from DESIGN.md section 4."""
+"""Core contracts from DESIGN.md sections 4 and 15."""
 
 import json
 from dataclasses import FrozenInstanceError, fields, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from importlib import import_module
+from pathlib import Path
 from uuid import UUID
 
 import numpy as np
 import pytest
 
 from vectorforge.core import exceptions as errors
+from vectorforge.core.config import EngineConfig, load_config, validate_config
 from vectorforge.core.enums import DataType, DistanceMetric, IndexType, StorageType
 from vectorforge.core.models import (
     CollectionManifest,
@@ -435,3 +437,184 @@ def test_exception_boundary() -> None:
     assert not issubclass(errors.UnsupportedFeatureError, errors.ValidationError)
     assert not issubclass(ValueError, errors.VectorForgeError)
     assert not issubclass(OSError, errors.VectorForgeError)
+
+
+def test_config_defaults_and_immutability() -> None:
+    config = EngineConfig()
+    assert config == load_config() == EngineConfig()
+    assert config is not EngineConfig()
+    assert config.data_root == Path("vectorforge_data")
+    assert config.block_rows == 4096
+    assert config.max_payload_bytes == config.max_metadata_bytes == 1_048_576
+    assert config.default_top_k == 10
+    assert validate_config(config) is None
+    assert not hasattr(config, "__dict__")
+    with pytest.raises(FrozenInstanceError):
+        setattr(config, "block_rows", 12)
+    assert replace(config, block_rows=1).block_rows == 1
+    assert config.block_rows == 4096
+    with pytest.raises(errors.ValidationError, match="block_rows"):
+        replace(config, block_rows=0)
+    with pytest.raises(errors.ValidationError, match="EngineConfig"):
+        validate_config(None)
+    with pytest.raises(TypeError):
+        EngineConfig(Path("data"))
+    with pytest.raises(TypeError):
+        EngineConfig(dimensions=384)
+
+
+@pytest.mark.parametrize("name", [
+    "block_rows", "max_payload_bytes", "max_metadata_bytes", "default_top_k",
+])
+@pytest.mark.parametrize("invalid", [0, -1, True, False, 1.5, 10.0, "10", None, [], {}, np.int64(1)])
+def test_config_strict_integer_limits(name: str, invalid: object) -> None:
+    with pytest.raises(errors.ValidationError, match=name):
+        EngineConfig(**{name: invalid})
+    with pytest.raises(errors.ValidationError, match=name):
+        load_config(overrides={name: invalid})
+    assert getattr(EngineConfig(**{name: 1}), name) == 1
+
+
+def test_config_independent_limits() -> None:
+    config = EngineConfig(
+        data_root=Path("docs"), block_rows=1, max_payload_bytes=2**40,
+        max_metadata_bytes=50, default_top_k=100,
+    )
+    assert config.block_rows == 1 and config.default_top_k == 100
+    assert config.max_payload_bytes == 2**40 and config.max_metadata_bytes == 50
+    assert config.data_root == Path("docs")
+
+
+@pytest.mark.parametrize("invalid", ["", "   ", "a\x00b", "\ud800", 42, False, [], None])
+def test_config_invalid_paths(invalid: object) -> None:
+    with pytest.raises(errors.ValidationError, match="data_root"):
+        load_config(overrides={"data_root": invalid})
+    with pytest.raises(errors.ValidationError, match="data_root"):
+        EngineConfig(data_root=invalid)
+    if invalid is not None:
+        with pytest.raises(errors.ValidationError, match="config_path"):
+            load_config(invalid)
+
+
+def test_config_no_implicit_io(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "config.json").write_text("invalid", encoding="utf-8")
+
+    def unexpected_read(*args: object, **kwargs: object) -> str:
+        pytest.fail("Unexpected configuration file read")
+
+    monkeypatch.setattr(Path, "read_text", unexpected_read)
+    assert load_config() == EngineConfig()
+    target = tmp_path / "नया डेटा"
+    assert load_config(overrides={"data_root": target}).data_root == target
+    assert {p.name for p in tmp_path.iterdir()} == {"config.json"}
+
+
+def test_config_full_file_and_precedence(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    settings = {
+        "data_root": "शोध data", "block_rows": 8192, "max_payload_bytes": 4000,
+        "max_metadata_bytes": 500, "default_top_k": 12,
+    }
+    content = json.dumps(settings, ensure_ascii=False).encode("utf-8")
+    path.write_bytes(content)
+    file_config = EngineConfig(
+        data_root=Path("शोध data"), block_rows=8192, max_payload_bytes=4000,
+        max_metadata_bytes=500, default_top_k=12,
+    )
+    assert load_config(str(path)) == file_config
+    assert load_config(path, overrides={}) == file_config
+    assert load_config(path, overrides=None) == file_config
+    overrides = {"block_rows": 256, "data_root": str(tmp_path / "missing")}
+    original = overrides.copy()
+    merged = load_config(path, overrides=overrides)
+    assert merged == replace(file_config, block_rows=256, data_root=tmp_path / "missing")
+    assert overrides == original
+    overrides.clear()
+    assert merged.block_rows == 256
+    complete = EngineConfig(default_top_k=2)
+    assert load_config(path, overrides=complete) == complete
+    assert path.read_bytes() == content
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_config_partial_file(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    path.write_text("{}", encoding="utf-8")
+    assert load_config(path) == EngineConfig()
+    path.write_text('{"block_rows": 2, "default_top_k": 25}', encoding="utf-8")
+    assert load_config(path, overrides={"default_top_k": 3}) == EngineConfig(
+        block_rows=2, default_top_k=3
+    )
+    with pytest.raises(errors.ValidationError, match="default_top_k"):
+        load_config(path, overrides={"default_top_k": 0})
+
+
+@pytest.mark.parametrize("name", [
+    "block_row", "BLOCK_ROWS", "dimensions", "metric", "dtype", "index_type",
+    "nlist", "nprobe", "seed", "commit_sequence", "include_payload",
+])
+def test_config_unknown_keys(tmp_path: Path, name: str) -> None:
+    path = tmp_path / "config.json"
+    settings = {name: 1}
+    path.write_text(json.dumps(settings), encoding="utf-8")
+    with pytest.raises(errors.ValidationError, match=name):
+        load_config(path, overrides=EngineConfig())
+    with pytest.raises(errors.ValidationError, match=name):
+        load_config(overrides=settings)
+
+
+@pytest.mark.parametrize("invalid", [[], 0, False, "config", {42: 1}])
+def test_config_invalid_overrides(invalid: object) -> None:
+    with pytest.raises(errors.ValidationError):
+        load_config(overrides=invalid)
+
+
+@pytest.mark.parametrize("document", [
+    "", "[]", '"hello"', "42", "null", "true", '{"block_rows": 12,}',
+    '{"block_rows": 2, "block_rows": 4}', '{"block_rows": false}',
+    '{"block_rows": null}', '{"block_rows": "4"}', '{"block_rows": -10}',
+    '{"block_rows": NaN}', '{"block_rows": Infinity}', '{"block_rows": -Infinity}',
+    '{"block_rows": 1e999}', '{"data_root": ""}',
+])
+def test_config_rejects_invalid_file_before_overrides(tmp_path: Path, document: str) -> None:
+    path = tmp_path / "bad.json"
+    path.write_text(document, encoding="utf-8")
+    with pytest.raises(errors.ValidationError):
+        load_config(path, overrides={"block_rows": 4, "data_root": "valid"})
+
+
+@pytest.mark.parametrize(("content", "cause", "diagnostic"), [
+    (b'{"private": "hidden",}', json.JSONDecodeError, "line 1, column"),
+    (b"hidden\xff", UnicodeDecodeError, "UTF-8"),
+])
+def test_config_decode_errors(
+    tmp_path: Path, content: bytes, cause: type[Exception], diagnostic: str
+) -> None:
+    path = tmp_path / "bad.json"
+    path.write_bytes(content)
+    with pytest.raises(errors.ValidationError, match=diagnostic) as caught:
+        load_config(path)
+    assert isinstance(caught.value.__cause__, cause)
+    assert "hidden" not in str(caught.value)
+
+
+def test_config_missing_file_and_directory(tmp_path: Path) -> None:
+    with pytest.raises(errors.StorageError) as caught:
+        load_config(tmp_path / "missing.json")
+    assert isinstance(caught.value.__cause__, FileNotFoundError)
+    with pytest.raises(errors.StorageError) as caught:
+        load_config(tmp_path)
+    assert isinstance(caught.value.__cause__, OSError)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("failure", [PermissionError("denied"), OSError("read failure")])
+def test_config_read_failure(monkeypatch: pytest.MonkeyPatch, failure: OSError) -> None:
+    def fail_read(*args: object, **kwargs: object) -> str:
+        raise failure
+
+    monkeypatch.setattr(Path, "read_text", fail_read)
+    with pytest.raises(errors.StorageError, match="read") as caught:
+        load_config("settings.json")
+    assert caught.value.__cause__ is failure

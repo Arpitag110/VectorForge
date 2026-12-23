@@ -1,13 +1,13 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 23 December 2026 (SES-004)
+**Last updated:** 23 December 2026 (SES-005)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-004 started with a clean main at bad3259.
+**Repository inspection:** SES-005 started with a clean main at b6b2231.
 
-> Student accepted P01-T01 through P01-T03. P01-T04 is TESTED pending review.
+> Student accepted P01-T01 through P01-T04. P01-T05 is TESTED pending review.
 
 ## 1. Current development snapshot
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 3/114 (2.63%) |
-| Verified core/baseline tasks completed | 3/94 (3.19%) |
+| Verified completed tasks | 4/114 (3.51%) |
+| Verified core/baseline tasks completed | 4/94 (4.26%) |
 | Verified completed phases | 0 |
-| Implementation tests executed | 71 passed in .venv (EV-012) |
+| Implementation tests executed | 166 passed in .venv (EV-015) |
 | Benchmarks executed | Not verified |
-| Latest Git commit | bad3259 (P01-T03) |
+| Latest Git commit | b6b2231 (P01-T04) |
 | Current phase | P01 — Core Foundation |
-| Next proposed tasks | Student review of P01-T04 |
-| Implementation approval | Through P01-T04 only |
+| Next proposed tasks | Student review of P01-T05 |
+| Implementation approval | Through P01-T05 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -65,7 +65,7 @@ All four documents verified at the repository root in SES-002.
 
 | Phase | Scope | Tasks | Core / stretch | DONE | Status |
 |---|---|---:|---:|---:|---|
-| P01 | Core Foundation | 11 | 11 / 0 | 3 | IN_PROGRESS (27.27% DONE, 1 TESTED) |
+| P01 | Core Foundation | 11 | 11 / 0 | 4 | IN_PROGRESS (36.36% DONE, 1 TESTED) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
@@ -94,8 +94,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 | P01-T01 | Project setup / pyproject.toml | M | DONE | EV-001 to EV-005, accepted in SES-003, commit 2d9884d |
 | P01-T02 | core/enums.py | M | DONE | EV-003 to EV-005, accepted in SES-003, commit 2d9884d |
 | P01-T03 | core/models.py | M | DONE | EV-006 to EV-009, DEC-010 and DEC-011. Student confirmed acceptance and commit bad3259. |
-| P01-T04 | core/exceptions.py | M | TESTED | EV-010 to EV-012, DEC-012. Awaiting student review. |
-| P01-T05 | core/config.py | B | NOT_STARTED | — |
+| P01-T04 | core/exceptions.py | M | DONE | EV-010 to EV-012, DEC-012. Student confirmed completion and commit b6b2231. |
+| P01-T05 | core/config.py | B | TESTED | EV-013 to EV-015, DEC-013. Awaiting student review. |
 | P01-T06 | core/validator.py: schema | M | NOT_STARTED | — |
 | P01-T07 | core/validator.py: vector/record | M | NOT_STARTED | — |
 | P01-T08 | core/validator.py: query/batch | M | NOT_STARTED | — |
@@ -303,8 +303,10 @@ Do not start storage implementation before the Phase 1 gate. The student's first
 - [x] Implement and test the nine P01-T03 data models.
 - [x] Obtain student acceptance of P01-T03 before advancing.
 - [x] Implement and test the P01-T04 exception hierarchy.
-- [ ] Obtain student acceptance of P01-T04.
-- [ ] Implement configuration and schema, record, query and batch validation.
+- [x] Obtain student acceptance of P01-T04.
+- [x] Implement and test P01-T05 engine configuration.
+- [ ] Obtain student acceptance of P01-T05.
+- [ ] Implement schema, record, query and batch validation.
 - [ ] Execute Phase 1 tests and NumPy representation experiment.
 - [ ] Review student understanding and verify phase gate.
 
@@ -358,6 +360,9 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-010 | 2026-12-23 | P01-T04 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k test_exception` | 22 passed, 49 deselected in 1.08s | tests/test_core.py | bad3259 + local |
 | EV-011 | 2026-12-23 | P01-T01–T03 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k "not test_exception"` | 49 passed, 22 deselected in 1.70s | tests/test_core.py | bad3259 + local |
 | EV-012 | 2026-12-23 | P01-T01–T04 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider` | Full suite, 71 passed in 1.66s | tests/test_core.py | bad3259 + local |
+| EV-013 | 2026-12-23 | P01-T05 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k test_config` | 95 passed, 71 deselected in 2.64s | tests/test_core.py | b6b2231 + local |
+| EV-014 | 2026-12-23 | P01-T01–T04 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k "not test_config"` | 71 passed, 95 deselected in 1.67s | tests/test_core.py | b6b2231 + local |
+| EV-015 | 2026-12-23 | P01-T01–T05 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider` | Full suite, 166 passed in 2.87s | tests/test_core.py | b6b2231 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -406,6 +411,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-010 | Model ownership (DESIGN §§4, 15) | Frozen, slotted, keyword-only dataclasses. Records and queries copy vectors into independent read-only Float32 buffers. Metadata and filter dictionaries are deep copies, editable by their owners. Compare arrays explicitly. | P01-T03, EV-006 | Approved in SES-003 |
 | DEC-011 | Committed views (DESIGN §§4, 5.6) | Copy and protect the scalar index descriptor. Snapshots derive identity from schema and manifest and borrow read-only views. The future owner must keep backing data stable. | P01-T03, EV-006 | Approved in SES-003 |
 | DEC-012 | Exception hierarchy (DESIGN §4.4) | Single inheritance from VectorForgeError. DuplicateIDError specializes ValidationError. StorageError covers corruption, unsupported formats and uncertain commits. Handle uncertain commits before generic storage failures. Preserve original causes with explicit chaining. StaleIndexError is internal and excluded from the 11 public exports. | P01-T04, EV-010 | Approved in SES-004 |
+| DEC-013 | Engine configuration (DESIGN §15, P01-UT14) | Frozen EngineConfig defaults to Path("vectorforge_data"). Validate defaults, explicit UTF-8 JSON and programmatic overrides in order. Mappings replace selected fields. A full EngineConfig replaces all five. Reject unknown and duplicate keys and require positive Python integers. Preserve relative paths without creating directories. | P01-T05, EV-013 | Approved in SES-005 |
 
 ### New decision template
 
@@ -443,6 +449,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-002 | 2026-12-23 | P01-T01/T02 on main at 512c17e | Editable package and 12 identifiers across four StrEnum classes verified. Both TESTED pending review. No design deviations. | .gitignore, README.md, pyproject.toml, vectorforge/ and core/ initializers, core/enums.py, tests/test_core.py, PROGRESS.md. EV-001 to EV-005. No commit. |
 | SES-003 | 2026-12-23 | P01-T03 on main at 2d9884d | T01/T02 accepted. Student approved T03 design and implementation. Nine models reviewed against DESIGN §§4 and 15. No storage imports or new dependencies. T03 TESTED pending acceptance. | vectorforge/core/models.py, tests/test_core.py, PROGRESS.md. EV-006 to EV-009. No new commit. |
 | SES-004 | 2026-12-23 | P01-T04 on main at bad3259 | T03 accepted. Implemented 12 approved exceptions with a shared message constructor. T04 TESTED pending student review. No new dependencies. | vectorforge/core/exceptions.py, tests/test_core.py, PROGRESS.md. EV-010 to EV-012. No new commit. |
+| SES-005 | 2026-12-23 | P01-T05 on main at b6b2231 | T04 accepted. Implemented EngineConfig, load_config and validate_config with existing ValidationError and StorageError. T05 TESTED pending student review. No new dependencies. | vectorforge/core/config.py, tests/test_core.py, PROGRESS.md. EV-013 to EV-015. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -467,9 +474,9 @@ Student review:
 ### Current handoff
 
 - Current phase: P01.
-- Review P01-T04 using EV-010 to EV-012. The phase gate remains open.
-- Tests verify exception types, supplied messages, catch order, exports and cause preservation. Failure detection and recovery belong to future components.
-- P01-T05 remains unstarted and requires approval.
+- Review P01-T05 using EV-013 to EV-015. The phase gate remains open.
+- Tests cover precedence, invalid settings, strict JSON, exception chaining and absence of storage creation. Data root existence and permissions remain outside configuration validation.
+- P01-T06 remains unstarted and requires approval.
 - No storage, index, search execution or benchmark work was performed.
 
 ## 13. Final submission readiness
