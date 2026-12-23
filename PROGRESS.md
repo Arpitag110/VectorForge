@@ -1,13 +1,13 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 23 December 2026 (tracker initialization)  
+**Last updated:** 23 December 2026 (SES-002)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** Pending — actual VectorForge source repository has not been inspected.
+**Repository inspection:** Verified in SES-002 on main at 512c17e.
 
-> This is a living status document. The initial rows are NOT_STARTED (no verified implementation in this tracker), not evidence that there is no existing code on the student's computer. Reconcile with actual repository and test evidence before updating them. Do not infer that implementation is complete merely because architecture documents exist.
+> Two tasks are TESTED pending student review. Only DONE tasks count toward completion.
 
 ## 1. Current development snapshot
 
@@ -20,13 +20,13 @@
 | Verified completed tasks | 0/114 |
 | Verified core/baseline tasks completed | 0/94 |
 | Verified completed phases | 0 |
-| Implementation tests executed | Not verified |
+| Implementation tests executed | 17 passed in each environment (EV-003 to EV-005) |
 | Benchmarks executed | Not verified |
-| Latest Git commit | Not inspected |
+| Latest Git commit | 512c17e (before local changes) |
 | Current phase | P01 — Core Foundation |
-| Next proposed tasks | P01-T01 and P01-T02 — project setup and enums |
-| Implementation approval | Pending; inspect repository and propose scope first |
-| Academic AI-use permission | Not confirmed for AI-generated submission code |
+| Next proposed tasks | Review P01-T01 and P01-T02 before considering P01-T03 |
+| Implementation approval | P01-T01 and P01-T02 only |
+| Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
 Core completion percentage = DONE non-stretch tasks / 94 * 100. Total completion = DONE tasks / 114 * 100. A deferred stretch task is not counted as DONE. Only count phases whose defined applicable gate has passed; optional phases may instead be marked DEFERRED.
@@ -59,13 +59,13 @@ Priority: M = explicitly mandatory task; B = baseline enhancement; Core = task i
 | IMPLEMENTATION_PLAN.md | Prepared | 114 ordered tasks across 13 phases |
 | PROGRESS.md | Prepared | This initialized task tracker |
 
-These documents have been created; placement in the student's local repository is not verified.
+All four documents verified at the repository root in SES-002.
 
 ## 4. Phase progress summary
 
 | Phase | Scope | Tasks | Core / stretch | DONE | Status |
 |---|---|---:|---:|---:|---|
-| P01 | Core Foundation | 11 | 11 / 0 | 0 | NOT_STARTED |
+| P01 | Core Foundation | 11 | 11 / 0 | 0 | IN_PROGRESS (2 TESTED) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
@@ -83,7 +83,7 @@ Critical path: P01 -> P02 -> P03 -> P04 -> P05 -> P06 -> P07 -> P08 -> P09 -> P1
 
 ## 5. Detailed task tracker
 
-All initial statuses are NOT_STARTED; evidence links are intentionally blank (—). Refer to the same task ID in IMPLEMENTATION_PLAN.md for dependencies, implementation approach and acceptance requirements. Add evidence references rather than copying long logs into each row.
+See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 
 ### P01 — Core Foundation
 
@@ -91,8 +91,8 @@ All initial statuses are NOT_STARTED; evidence links are intentionally blank (�
 
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
-| P01-T01 | Project setup / pyproject.toml | M | NOT_STARTED | Inspect repo, propose initial scope |
-| P01-T02 | core/enums.py | M | NOT_STARTED | Inspect repo, propose initial scope |
+| P01-T01 | Project setup / pyproject.toml | M | TESTED | EV-001 to EV-005, awaiting review |
+| P01-T02 | core/enums.py | M | TESTED | EV-003 to EV-005, awaiting review |
 | P01-T03 | core/models.py | M | NOT_STARTED | — |
 | P01-T04 | core/exceptions.py | M | NOT_STARTED | — |
 | P01-T05 | core/config.py | B | NOT_STARTED | — |
@@ -294,11 +294,11 @@ All initial statuses are NOT_STARTED; evidence links are intentionally blank (�
 
 Do not start storage implementation before the Phase 1 gate. The student's first coding session must be limited to repository setup and enumerations unless separately approved.
 
-- [ ] Place the four master Markdown documents at the VectorForge repository root.
-- [ ] Inspect existing files, branch and Git status; note whether project is empty.
-- [ ] Confirm Python version, virtual environment and permitted AI-use scope.
-- [ ] Review P01-T01 and P01-T02 with the student; obtain approval before modifications.
-- [ ] Set up package metadata and canonical enums; run focused import/enum tests.
+- [x] Place the four master Markdown documents at the VectorForge repository root.
+- [x] Inspect existing files, branch and Git status; note whether project is empty.
+- [x] Confirm Python version, virtual environment and permitted AI-use scope.
+- [x] Review P01-T01 and P01-T02 with the student; obtain approval before modifications.
+- [x] Set up package metadata and canonical enums; run focused import/enum tests.
 - [ ] Record actual evidence and review before starting P01-T03.
 - [ ] Implement and validate remaining core models, exceptions, config and record/query/batch validation.
 - [ ] Execute Phase 1 tests and NumPy representation experiment.
@@ -308,14 +308,14 @@ Do not start storage implementation before the Phase 1 gate. The student's first
 
 | Field | Observed value |
 |---|---|
-| Repository path | Not inspected |
-| Branch | Not inspected |
-| HEAD commit | Not inspected |
-| OS / Python version | Not inspected |
-| NumPy / pytest versions | Not inspected |
-| Virtual environment | Not inspected |
-| Existing test baseline | Not inspected |
-| Student approval / AI-use scope | Pending confirmation |
+| Repository path | `C:\Users\ARPIT AGARWAL\VectorForge` |
+| Branch | main, clean at start |
+| HEAD commit | 512c17ee02afbe3f08c4bf49c20c5ffc8e4d2892 |
+| OS / Python version | Windows build 26300, CPython 3.13.7 AMD64 |
+| NumPy / pytest versions | 2.5.5 / 9.2.0 |
+| Virtual environment | Existing .venv and clean .venv-p01 for verification |
+| Existing test baseline | No tests at start |
+| Student approval / AI-use scope | T01 and T02 approved, option 1 confirmed |
 
 ### Proposed first Codex prompt
 
@@ -338,11 +338,24 @@ Do not start storage implementation before the Phase 1 gate. The student's first
 
 ## 8. Test and validation evidence log
 
-No VectorForge implementation tests have been verified in this tracker. Add a row after each meaningful run. Distinguish targeted test runs, full regression and manual inspection; record failures as well as passes.
+All checks used Windows and Python 3.13.7. Commands ran from the repository root unless indicated. Results apply to uncommitted changes on 512c17e.
 
 | Evidence ID | Date | Task(s) | Test command / fixture | Actual result (passed/failed/skipped) | Artifact or log path | Commit/revision |
 |---|---|---|---|---|---|---|
-| — | — | — | No verified run yet | Not run/verified | — | — |
+| EV-001 | 2026-12-23 | P01-T01 | `.\.venv\Scripts\python.exe -m pip install -e ".[dev]"` | Sandbox blocked setuptools (WinError 10013). Retry with network access installed 0.1.0. | pyproject.toml | 512c17e + local |
+| EV-002 | 2026-12-23 | P01-T01 | `.\.venv\Scripts\python.exe -m venv .venv-p01` then `.\.venv-p01\Scripts\python.exe -m pip install -e ".[dev]"` | Clean editable installation succeeded | pyproject.toml | 512c17e + local |
+| EV-003 | 2026-12-23 | P01-T01/T02 | `.\.venv\Scripts\python.exe -m pytest -q tests/test_core.py` | 17 passed in 0.15s | tests/test_core.py | 512c17e + local |
+| EV-004 | 2026-12-23 | P01-T01/T02 | `.\.venv\Scripts\python.exe -m pytest -q` | Full suite, 17 passed in 0.07s | tests/test_core.py | 512c17e + local |
+| EV-005 | 2026-12-23 | P01-T01/T02 | `.\.venv-p01\Scripts\python.exe -m pytest -q` | Clean environment, 17 passed in 0.12s. Isolated import below succeeded. | tests/test_core.py | 512c17e + local |
+
+EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
+
+```powershell
+$python = (Resolve-Path .\.venv-p01\Scripts\python.exe).Path
+Push-Location $env:TEMP
+& $python -I -c "import vectorforge, vectorforge.core.enums; print(vectorforge.__file__)"
+Pop-Location
+```
 
 Test results should include counts, failure details and whether the test covered the applicable contract. For numerical accuracy, use independently calculated fixtures. For recovery, record injection point, observed outcome and committed state. For persistence, record whether index retraining was avoided. Attach or link logs from the repository, excluding secrets and private documents.
 
@@ -398,13 +411,13 @@ Outcome / evidence:
 
 ## 11. Blockers, issues and technical debt
 
-No implementation defect has been verified. The following entry conditions remain open; they are not reported code failures.
+Initial conditions resolved in SES-002. Use the virtual environment executable because the WindowsApps python command failed during inspection.
 
 | Issue ID | Task / scope | Issue or dependency | Severity | Status | Next action |
 |---|---|---|---|---|---|
-| ISS-001 | P01 | Actual repository/environment not inspected | Entry condition | OPEN | Inspect local repo and reconcile status |
-| ISS-002 | AGENTS.md | Organizer permission for AI-generated submission implementation code not confirmed | Scope condition | OPEN | Student confirms permitted usage; otherwise restrict assistance accordingly |
-| ISS-003 | P01-T01/T02 | Initial implementation scope not yet reviewed/approved in coding session | Entry condition | OPEN | Present first task design for approval |
+| ISS-001 | P01 | Repository and environment inspected | Entry condition | CLOSED | SES-002 |
+| ISS-002 | P01 | Student confirmed option 1 | Entry condition | CLOSED | SES-002 |
+| ISS-003 | P01 | Student approved T01 and T02 | Entry condition | CLOSED | SES-002 |
 
 Add verified defects or technical debt with task, repro steps, impact, responsible next action and resolution evidence. Do not silently mark a blocked task complete.
 
@@ -413,6 +426,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | Session ID | Date | Scope | Observed outcome | Files / tests / commit |
 |---|---|---|---|---|
 | SES-001 | 2026-12-23 | Planning/documentation | Four master documents prepared; 114-task progress register initialized; source implementation unverified | No project code/test/commit evidence |
+| SES-002 | 2026-12-23 | P01-T01/T02 on main at 512c17e | Editable package and 12 identifiers across four StrEnum classes verified. Both TESTED pending review. No design deviations. | .gitignore, README.md, pyproject.toml, vectorforge/ and core/ initializers, core/enums.py, tests/test_core.py, PROGRESS.md. EV-001 to EV-005. No commit. |
 
 ### Session update template (copy per session)
 
@@ -437,9 +451,9 @@ Student review:
 ### Current handoff
 
 - Current phase: P01.
-- Next scope: P01-T01/P01-T02 only; repository inspection and approval first.
+- Await student review of P01-T01 and P01-T02.
 - Dependencies: master documents in local repository, Python environment, permitted AI-use decision.
-- Expected outcome: installable package with stable metric/dtype/index/storage enums and appropriate first tests.
+- P01-T03 (models) remains unstarted and requires approval.
 - Stop before P01-T03 until review. Do not create any physical storage files or search implementation in this initial scope.
 
 ## 13. Final submission readiness

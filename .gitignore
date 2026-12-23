@@ -1,0 +1,23 @@
+# Local environments and secrets
+.venv/
+.venv-*/
+venv/
+.env
+.env.*
+!.env.example
+
+# Python and test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Local collections, generated datasets and private inputs
+/vectorforge_data/
+/datasets/generated/
+/private_documents/
+/data/**/*.vf
