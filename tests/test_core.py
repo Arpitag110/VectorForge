@@ -1,4 +1,4 @@
-"""Package, enumeration and data model contracts from DESIGN.md section 4."""
+"""Package, enumeration, data model and exception contracts from DESIGN.md section 4."""
 
 import json
 from dataclasses import FrozenInstanceError, fields, replace
@@ -10,6 +10,7 @@ from uuid import UUID
 import numpy as np
 import pytest
 
+from vectorforge.core import exceptions as errors
 from vectorforge.core.enums import DataType, DistanceMetric, IndexType, StorageType
 from vectorforge.core.models import (
     CollectionManifest,
@@ -338,3 +339,99 @@ def test_arrays_do_not_trigger_ambiguous_equality() -> None:
     assert record != replace(record)
     assert query != replace(query)
     np.testing.assert_array_equal(record.embedding, query.query_vector)
+
+
+@pytest.mark.parametrize(
+    ("error_type", "parent", "message"),
+    [
+        (errors.VectorForgeError, Exception, "Collection operation failed."),
+        (errors.ValidationError, errors.VectorForgeError, "Expected 384 dimensions, received 128."),
+        (errors.DuplicateIDError, errors.ValidationError, "Vector ID 10001 repeats in the batch."),
+        (errors.CollectionExistsError, errors.VectorForgeError, "Collection 'शोध' already exists."),
+        (errors.CollectionNotFoundError, errors.VectorForgeError, "Collection 'docs' was not found."),
+        (errors.RecordNotFoundError, errors.VectorForgeError, "No active record for ID 42."),
+        (errors.UnsupportedFeatureError, errors.VectorForgeError, "Filtering is unavailable."),
+        (errors.StorageError, errors.VectorForgeError, "Failed to synchronize vector data."),
+        (errors.CorruptStorageError, errors.StorageError, "Committed vector file is truncated."),
+        (errors.UnsupportedFormatError, errors.StorageError, "Found format 2, supported version is 1."),
+        (errors.CommitUncertainError, errors.StorageError, "Recover and reconcile before retrying."),
+        (errors.StaleIndexError, errors.VectorForgeError, "Index commit 7 differs from snapshot 9."),
+    ],
+)
+def test_exception_contract(
+    error_type: type[errors.VectorForgeError], parent: type[Exception], message: str
+) -> None:
+    assert error_type.__bases__ == (parent,)
+    error = error_type(message=message)
+    with pytest.raises(errors.VectorForgeError) as caught:
+        raise error
+    assert caught.value is error
+    assert str(error) == message
+    assert error.args == (message,)
+    assert error.__cause__ is None
+
+
+def test_exception_public_exports() -> None:
+    public = {
+        "VectorForgeError", "ValidationError", "DuplicateIDError", "CollectionExistsError",
+        "CollectionNotFoundError", "RecordNotFoundError", "UnsupportedFeatureError",
+        "StorageError", "CorruptStorageError", "UnsupportedFormatError", "CommitUncertainError",
+    }
+    assert set(errors.__all__) == public
+    assert len(errors.__all__) == len(public)
+    assert errors.StaleIndexError.__name__ not in errors.__all__
+
+
+@pytest.mark.parametrize(
+    ("error_type", "cause", "message"),
+    [
+        (errors.StorageError, PermissionError("Access denied"), "Cannot open vector storage."),
+        (errors.CorruptStorageError, json.JSONDecodeError("Invalid JSON", "{", 1),
+         "Committed manifest is malformed."),
+        (errors.CommitUncertainError, OSError("Sync failed"),
+         "Durability is uncertain. Reopen and reconcile IDs before retrying."),
+    ],
+)
+def test_exception_chaining(
+    error_type: type[errors.StorageError], cause: Exception, message: str
+) -> None:
+    with pytest.raises(errors.StorageError) as caught:
+        try:
+            raise cause
+        except (OSError, json.JSONDecodeError) as original:
+            raise error_type(message) from original
+    assert type(caught.value) is error_type
+    assert caught.value.__cause__ is cause
+    assert str(caught.value) == message
+
+
+@pytest.mark.parametrize(
+    ("specific", "general"),
+    [
+        (errors.DuplicateIDError, errors.ValidationError),
+        (errors.CommitUncertainError, errors.StorageError),
+        (errors.CorruptStorageError, errors.StorageError),
+        (errors.UnsupportedFormatError, errors.StorageError),
+        (errors.StaleIndexError, errors.VectorForgeError),
+    ],
+)
+def test_exception_catch_order(
+    specific: type[errors.VectorForgeError], general: type[errors.VectorForgeError]
+) -> None:
+    with pytest.raises(general):
+        raise specific("Specific failure")
+    try:
+        raise specific("Specific failure")
+    except specific as error:
+        assert str(error) == "Specific failure"
+    except general:
+        pytest.fail("Expected the specific handler to run first")
+
+
+def test_exception_boundary() -> None:
+    assert not issubclass(errors.StaleIndexError, errors.StorageError)
+    assert not issubclass(errors.UnsupportedFormatError, errors.CorruptStorageError)
+    assert not issubclass(errors.RecordNotFoundError, errors.CollectionNotFoundError)
+    assert not issubclass(errors.UnsupportedFeatureError, errors.ValidationError)
+    assert not issubclass(ValueError, errors.VectorForgeError)
+    assert not issubclass(OSError, errors.VectorForgeError)
