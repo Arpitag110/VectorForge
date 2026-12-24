@@ -33,7 +33,10 @@ from vectorforge.core.models import (
 )
 
 
-@pytest.mark.parametrize("module", ["vectorforge", "vectorforge.core", "vectorforge.core.enums"])
+@pytest.mark.parametrize("module", [
+    "vectorforge", "vectorforge.core", "vectorforge.core.enums", "vectorforge.core.models",
+    "vectorforge.core.config", "vectorforge.core.exceptions", "vectorforge.core.validator",
+])
 def test_package_import(module: str) -> None:
     assert import_module(module).__name__ == module
 
@@ -1344,8 +1347,12 @@ def test_validate_batch_duplicates(batch_args: dict[str, Any], identifier: Any, 
 @pytest.mark.parametrize("existing", [None, set(), {100, 101}, frozenset({4}), {5: "x"}.keys()])
 def test_validate_batch_disjoint(batch_args: dict[str, Any], existing: Any) -> None:
     rows = [_row(1), _row(2)]
-    assert len(validator.validate_batch(rows, **batch_args, existing_ids=existing)) == 2
-    assert len(validator.validate_batch(rows, **batch_args, existing_ids=existing)) == 2
+    first = validator.validate_batch(rows, **batch_args, existing_ids=existing)
+    second = validator.validate_batch(rows, **batch_args, existing_ids=existing)
+    assert [r.vector_id for r in first] == [r.vector_id for r in second] == [1, 2]
+    assert rows == [_row(1), _row(2)]
+    for left, right in zip(first, second, strict=True):
+        assert not np.shares_memory(left.embedding, right.embedding)
 
 
 @pytest.mark.parametrize("position", [0, 1, 2])
@@ -1452,3 +1459,144 @@ def test_validate_batch_context_once(batch_args: dict[str, Any], monkeypatch: py
         config_check.assert_called_once()
         assert [r.vector_id for r in result] == calls == list(range(10))
     assert not list(tmp_path.iterdir())
+
+
+# Phase 1 acceptance workflows (IMPLEMENTATION_PLAN.md §4.4)
+
+
+def test_phase1_schema_pair(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    schemas = [
+        CollectionSchema(name="docs128", dimensions=128, metric=DistanceMetric.COSINE,
+                         embedding_model="model_a", embedding_model_version="v1"),
+        CollectionSchema(name="docs384", dimensions=384, metric=DistanceMetric.EUCLIDEAN,
+                         embedding_model="model_b", embedding_model_version="v2"),
+    ]
+    assert schemas[0].collection_id != schemas[1].collection_id
+    for schema, other in (schemas, schemas[::-1]):
+        original = replace(schema)
+        vector = np.arange(schema.dimensions, dtype=np.float64)
+        config = load_config(overrides={"default_top_k": 7})
+        row = dict(vector_id=2**64 - 1, embedding=vector, payload="नमस्ते 😀", metadata={"page": 2})
+        record = validator.validate_record(**row, schema=schema, config=config)
+        query = validator.validate_query(query_vector=vector, schema=schema, top_k=config.default_top_k)
+        assert query.top_k == 7
+        np.testing.assert_array_equal(query.query_vector, vector)
+        np.testing.assert_array_equal(record.embedding, vector)
+        assert (record.vector_id, record.payload, record.metadata) == (2**64 - 1, "नमस्ते 😀", {"page": 2})
+        with pytest.raises(errors.ValidationError, match="dimension"):
+            validator.validate_record(**row, schema=other, config=config)
+        with pytest.raises(errors.ValidationError, match="dimension"):
+            validator.validate_query(query_vector=vector, schema=other, top_k=1)
+        equal_size = replace(other, dimensions=schema.dimensions)
+        assert validator.validate_schema(equal_size).embedding_model == other.embedding_model
+        assert equal_size.embedding_model != schema.embedding_model
+        assert validator.validate_schema(schema) == original == schema
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("value, expected", [
+    (2**24 - 1, 16777215), (2**24, 16777216), (2**24 + 1, 16777216),
+    (2**24 + 2, 16777218), (1 + 2**-24, 1.0), (1 + 3 * 2**-24, 1.000000238418579),
+    (1e-50, 0.0), (-1e-50, -0.0),
+])
+def test_phase1_rounding(batch_args: dict[str, Any], value: float, expected: float) -> None:
+    # Exact binary midpoints exercise both directions of ties-to-even rounding.
+    source = np.array([value, -0.0 if abs(value) >= 1 else 2**100], dtype=np.float64)
+    target = [expected, source[1]]
+    row = dict(vector_id=1, embedding=source)
+    with np.errstate(all="raise"):
+        record = validator.validate_record(**row, **batch_args)
+        query = validator.validate_query(query_vector=source, schema=batch_args["schema"], top_k=1)
+        batch = validator.validate_batch([row], **batch_args)
+        again = validator.validate_batch(batch, **batch_args)
+    source[:] = 99
+    arrays = [record.embedding, query.query_vector, batch[0].embedding, again[0].embedding]
+    for i, array in enumerate(arrays):
+        assert array.dtype == np.float32 and array.flags.c_contiguous and not array.flags.writeable
+        np.testing.assert_array_equal(array.astype(np.float64), target)
+        np.testing.assert_array_equal(np.signbit(array), np.signbit(target))
+        assert not any(np.shares_memory(array, previous) for previous in arrays[:i])
+
+
+@pytest.mark.parametrize("metric", list(DistanceMetric))
+@pytest.mark.parametrize("value", [0.0, np.nan, np.inf, -1e40])
+def test_phase1_vector_contract(batch_args: dict[str, Any], metric: DistanceMetric, value: float) -> None:
+    schema = replace(batch_args["schema"], metric=metric)
+    batch_args["schema"] = schema
+    row = dict(vector_id=0, embedding=[value, 0])
+    calls = [
+        lambda: validator.validate_record(**row, **batch_args).embedding,
+        lambda: validator.validate_query(query_vector=row["embedding"], schema=schema, top_k=1).query_vector,
+        lambda: validator.validate_batch([row], **batch_args)[0].embedding,
+    ]
+    with np.errstate(all="raise"):
+        settings = np.geterr()
+        for i, call in enumerate(calls):
+            if value == 0 and metric is not DistanceMetric.COSINE:
+                np.testing.assert_array_equal(call(), [0, 0])
+            else:
+                with pytest.raises(errors.ValidationError) as caught:
+                    call()
+                assert type(caught.value) is errors.ValidationError
+                if i == 2:
+                    assert type(caught.value.__cause__) is errors.ValidationError
+            assert np.geterr() == settings
+
+
+@pytest.mark.parametrize("field", ["payload", "metadata"])
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+def test_phase1_config_limits(tmp_path: Path, batch_args: dict[str, Any], field: str, offset: int) -> None:
+    shared = ["😀", 'é"\n\\', None, True]
+    metadata = {"頁": shared, "again": shared}
+    payload = "😀A"
+    encoded = json.dumps(metadata, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    limits = {"max_payload_bytes": len(payload.encode()), "max_metadata_bytes": len(encoded.encode())}
+    key = f"max_{field}_bytes"
+    path = tmp_path / "limits.json"
+    path.write_text(json.dumps(limits), encoding="utf-8")
+    overrides = {key: limits[key] + offset} if offset else {}
+    config = load_config(path, overrides=overrides)
+    overrides.clear()
+    assert getattr(config, key) == limits[key] + offset
+    batch_args["config"] = config
+    row = dict(vector_id=2, embedding=[3, 4], payload=payload, metadata=metadata)
+    if offset < 0:
+        with pytest.raises(errors.ValidationError, match=field.capitalize()):
+            validator.validate_record(**row, **batch_args)
+        with pytest.raises(errors.ValidationError, match="position 1") as caught:
+            validator.validate_batch([_row(1), row], **batch_args)
+        assert field.capitalize() in str(caught.value)
+        assert "😀" not in str(caught.value)
+    else:
+        record = validator.validate_record(**row, **batch_args)
+        batch = validator.validate_batch([_row(1), row], **batch_args)
+        shared.clear()
+        for result in (record, batch[1]):
+            assert result.payload == payload and result.metadata == json.loads(encoded)
+        assert record.metadata is not None
+        record.metadata.clear()
+        assert batch[1].metadata == json.loads(encoded)
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_phase1_batch_retry(batch_args: dict[str, Any]) -> None:
+    source = np.array([3, 4], dtype=np.float32)
+    first = VectorRecord(vector_id=1, embedding=source, payload="private chunk")
+    last = dict(vector_id=3, embedding=source, metadata={"private": [float("inf")]})
+    rows = [first, _row(2), last]
+    with pytest.raises(errors.ValidationError, match="position 2") as caught:
+        validator.validate_batch(rows, **batch_args, existing_ids=lambda _: pytest.fail("early lookup"))
+    assert "private" not in str(caught.value)
+    assert type(caught.value.__cause__) is errors.ValidationError
+    assert last["metadata"] == {"private": [float("inf")]}
+    assert rows[1] == _row(2) and first.payload == "private chunk"
+    np.testing.assert_array_equal(source, [3, 4])
+    last["metadata"] = {"page": 3}
+    result = validator.validate_batch(rows, **batch_args)
+    assert [r.vector_id for r in result] == [1, 2, 3]
+    assert result[-1].metadata == {"page": 3}
+    for lookup in ({3}, lambda identifier: identifier == 3):
+        with pytest.raises(errors.DuplicateIDError, match="position 2") as conflict:
+            validator.validate_batch(rows, **batch_args, existing_ids=lookup)
+        assert type(conflict.value) is errors.DuplicateIDError
