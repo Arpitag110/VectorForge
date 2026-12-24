@@ -2,16 +2,17 @@
 
 import json
 from dataclasses import FrozenInstanceError, fields, replace
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
 from enum import StrEnum
 from importlib import import_module
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import numpy as np
 import pytest
 
 from vectorforge.core import exceptions as errors
+from vectorforge.core import validator
 from vectorforge.core.config import EngineConfig, load_config, validate_config
 from vectorforge.core.enums import DataType, DistanceMetric, IndexType, StorageType
 from vectorforge.core.models import (
@@ -618,3 +619,201 @@ def test_config_read_failure(monkeypatch: pytest.MonkeyPatch, failure: OSError) 
     with pytest.raises(errors.StorageError, match="read") as caught:
         load_config("settings.json")
     assert caught.value.__cause__ is failure
+
+
+@pytest.fixture
+def valid_schema() -> CollectionSchema:
+    return CollectionSchema(name="research_documents", dimensions=384, metric=DistanceMetric.COSINE)
+
+
+@pytest.mark.parametrize("invalid", [
+    None, {}, {"name": "docs", "dimensions": 128, "metric": DistanceMetric.COSINE},
+    "docs", 42, EngineConfig(),
+    IndexConfig(index_type=IndexType.IVF, metric=DistanceMetric.EUCLIDEAN),
+])
+def test_validate_schema_requires_model(invalid: object) -> None:
+    with pytest.raises(errors.ValidationError, match="CollectionSchema"):
+        validator.validate_schema(invalid)
+
+
+@pytest.mark.parametrize("identity", [UUID(int=0), UUID(int=123), UUID(int=2**128 - 1), uuid4()])
+def test_validate_schema_uuid(valid_schema: CollectionSchema, identity: UUID) -> None:
+    original = replace(valid_schema, collection_id=identity)
+    assert validator.validate_schema(original).collection_id == identity
+
+
+@pytest.mark.parametrize("invalid", [str(UUID(int=123)), "bad-id", 123, True, None])
+def test_validate_schema_invalid_uuid(valid_schema: CollectionSchema, invalid: object) -> None:
+    with pytest.raises(errors.ValidationError, match="collection_id"):
+        validator.validate_schema(replace(valid_schema, collection_id=invalid))
+
+
+@pytest.mark.parametrize("name", [
+    "A", "123", "Research  Documents", "research-documents", "research_documents",
+    "research.v1", "research..archive", "शोध दस्तावेज़", "文档集合", "CON", "research:2026",
+    "Research", "research", "e\u0301", "é", "a" * 4096,
+])
+def test_validate_schema_name_preserved(valid_schema: CollectionSchema, name: str) -> None:
+    assert validator.validate_schema(replace(valid_schema, name=name)).name == name
+
+
+@pytest.mark.parametrize("name", [
+    "", " ", "   ", " docs", "docs ", "\u00a0docs", ".", "..", "../collection",
+    "../../private", "collection/../other", "research/data", r"research\data",
+    r"..\collection", r"C:\research", "/absolute/path", r"\\host\share",
+    "a\x00b", "a\nb", "a\rb", "a\tb", "a\x7fb", "a\x9fb", 123, True, None,
+])
+def test_validate_schema_unsafe_names(valid_schema: CollectionSchema, name: object) -> None:
+    with pytest.raises(errors.ValidationError, match="name"):
+        validator.validate_schema(replace(valid_schema, name=name))
+
+
+@pytest.mark.parametrize("dimensions", [1, 2, 128, 384, 768, 1536, 2**32 - 1])
+def test_validate_schema_dimensions(valid_schema: CollectionSchema, dimensions: int) -> None:
+    schema = replace(valid_schema, dimensions=dimensions)
+    assert validator.validate_schema(schema).dimensions == dimensions
+
+
+@pytest.mark.parametrize("invalid", [
+    0, -1, 2**32, 2**64, True, False, 128.0, 128.5, "128", None, [],
+    np.int64(384), float("inf"), float("nan"),
+])
+def test_validate_schema_invalid_dimensions(valid_schema: CollectionSchema, invalid: object) -> None:
+    with pytest.raises(errors.ValidationError, match="dimensions"):
+        validator.validate_schema(replace(valid_schema, dimensions=invalid))
+
+
+@pytest.mark.parametrize("invalid", [
+    "float32", "float64", "float16", "int8", np.float32, np.dtype("float32"),
+    DistanceMetric.COSINE, None, True,
+])
+def test_validate_schema_invalid_dtype(valid_schema: CollectionSchema, invalid: object) -> None:
+    with pytest.raises(errors.ValidationError, match="dtype"):
+        validator.validate_schema(replace(valid_schema, dtype=invalid))
+
+
+@pytest.mark.parametrize("metric", [
+    DistanceMetric.COSINE, DistanceMetric.EUCLIDEAN, DistanceMetric.DOT_PRODUCT,
+])
+def test_validate_schema_metrics(valid_schema: CollectionSchema, metric: DistanceMetric) -> None:
+    result = validator.validate_schema(replace(valid_schema, metric=metric))
+    assert result.metric is metric
+    assert result.dtype is DataType.FLOAT32
+
+
+@pytest.mark.parametrize("invalid", [
+    "cosine", "euclidean", "dot_product", "COSINE", "manhattan", IndexType.IVF,
+    DataType.FLOAT32, None, "",
+])
+def test_validate_schema_invalid_metric(valid_schema: CollectionSchema, invalid: object) -> None:
+    with pytest.raises(errors.ValidationError, match="metric"):
+        validator.validate_schema(replace(valid_schema, metric=invalid))
+
+
+@pytest.mark.parametrize(("model", "revision"), [
+    (None, None), ("model-A", None), ("org/model-A", "1.0"),
+    ("मॉडल", "release/1.0"), ("Model.V2", "abc123"),
+])
+def test_validate_schema_provenance(
+    valid_schema: CollectionSchema, model: str | None, revision: str | None
+) -> None:
+    schema = replace(valid_schema, embedding_model=model, embedding_model_version=revision)
+    result = validator.validate_schema(schema)
+    assert (result.embedding_model, result.embedding_model_version) == (model, revision)
+
+
+def test_validate_schema_orphan_revision(valid_schema: CollectionSchema) -> None:
+    with pytest.raises(errors.ValidationError, match="embedding_model_version requires"):
+        validator.validate_schema(replace(valid_schema, embedding_model_version="v1"))
+
+
+@pytest.mark.parametrize("field", ["embedding_model", "embedding_model_version"])
+@pytest.mark.parametrize("invalid", ["", " ", " model", "model ", "a\x00b", "a\nb", 1, 1.5, False])
+def test_validate_schema_invalid_provenance(
+    valid_schema: CollectionSchema, field: str, invalid: object
+) -> None:
+    schema = replace(valid_schema, embedding_model="model")
+    with pytest.raises(errors.ValidationError, match=field):
+        validator.validate_schema(replace(schema, **{field: invalid}))
+
+
+@pytest.mark.parametrize("field", ["name", "embedding_model", "embedding_model_version"])
+def test_validate_schema_unicode_cause(valid_schema: CollectionSchema, field: str) -> None:
+    schema = replace(valid_schema, embedding_model="model")
+    with pytest.raises(errors.ValidationError, match=field) as caught:
+        validator.validate_schema(replace(schema, **{field: "private\ud800"}))
+    assert isinstance(caught.value.__cause__, UnicodeEncodeError)
+    assert "private" not in str(caught.value)
+
+@pytest.mark.parametrize("created", [
+    datetime.min.replace(tzinfo=UTC), datetime.max.replace(tzinfo=UTC),
+    datetime(2026, 12, 24, 10, 30, 1, 123456, tzinfo=timezone(timedelta(0), "GMT")),
+])
+def test_validate_schema_utc(valid_schema: CollectionSchema, created: datetime) -> None:
+    original = replace(valid_schema, created_at=created)
+    result = validator.validate_schema(original)
+    assert result.created_at.tzinfo is UTC
+    assert result.created_at == created
+    assert original.created_at is created
+
+
+@pytest.mark.parametrize("invalid", [
+    datetime(2026, 1, 1), datetime(2026, 1, 1, tzinfo=timezone(timedelta(hours=5, minutes=30))),
+    datetime(2026, 1, 1, tzinfo=timezone(timedelta(hours=-8))),
+    "2026-01-01T00:00:00Z", 123456, date(2026, 1, 1), None,
+])
+def test_validate_schema_invalid_timestamp(valid_schema: CollectionSchema, invalid: object) -> None:
+    with pytest.raises(errors.ValidationError, match="created_at"):
+        validator.validate_schema(replace(valid_schema, created_at=invalid))
+
+
+@pytest.mark.parametrize("offset", [None, timedelta(days=1)])
+def test_validate_schema_bad_timezone(valid_schema: CollectionSchema, offset: timedelta | None) -> None:
+    class BadZone(tzinfo):
+        def utcoffset(self, dt: datetime | None) -> timedelta | None:
+            return offset
+
+    created = datetime(2026, 1, 1, tzinfo=BadZone())
+    with pytest.raises(errors.ValidationError, match="created_at") as caught:
+        validator.validate_schema(replace(valid_schema, created_at=created))
+    if offset is not None:
+        assert isinstance(caught.value.__cause__, ValueError)
+
+
+@pytest.mark.parametrize("invalid", [0, -1, 2, 100, True, False, 1.0, "1", None, np.int64(1)])
+def test_validate_schema_version(valid_schema: CollectionSchema, invalid: object) -> None:
+    with pytest.raises(errors.ValidationError, match="schema_version"):
+        validator.validate_schema(replace(valid_schema, schema_version=invalid))
+
+
+def test_validate_schema_frozen_copy(valid_schema: CollectionSchema) -> None:
+    assert validator.__all__ == ["validate_schema"]
+    result = validator.validate_schema(valid_schema)
+    again = validator.validate_schema(result)
+    assert isinstance(result, CollectionSchema)
+    assert again == result == valid_schema
+    assert again is not result and result is not valid_schema
+    assert result.collection_id == valid_schema.collection_id
+    assert result.created_at == valid_schema.created_at
+    assert result.schema_version == 1
+    for item in fields(result):
+        with pytest.raises(FrozenInstanceError):
+            setattr(result, item.name, None)
+
+
+def test_validate_schema_first_error(valid_schema: CollectionSchema) -> None:
+    invalid = replace(valid_schema, name="..", dimensions=-1, schema_version=2)
+    with pytest.raises(errors.ValidationError, match="name"):
+        validator.validate_schema(invalid)
+    assert invalid.name == ".." and invalid.dimensions == -1
+
+
+def test_validate_schema_no_catalog(
+    valid_schema: CollectionSchema, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    same_name = replace(valid_schema, collection_id=uuid4())
+    same_id = replace(valid_schema, name="other")
+    for schema in (valid_schema, same_name, same_id):
+        assert validator.validate_schema(schema) == schema
+    assert not list(tmp_path.iterdir())
