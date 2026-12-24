@@ -1,12 +1,14 @@
 """Core contracts from DESIGN.md sections 4 and 15."""
 
 import json
+from collections.abc import Iterator
 from dataclasses import FrozenInstanceError, fields, replace
 from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
 from enum import StrEnum
 from importlib import import_module
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
 import numpy as np
@@ -788,7 +790,9 @@ def test_validate_schema_version(valid_schema: CollectionSchema, invalid: object
 
 
 def test_validate_schema_frozen_copy(valid_schema: CollectionSchema) -> None:
-    assert validator.__all__ == ["validate_schema", "validate_record", "validate_metadata"]
+    assert validator.__all__ == [
+        "validate_schema", "validate_record", "validate_metadata", "validate_query", "validate_batch"
+    ]
     result = validator.validate_schema(valid_schema)
     again = validator.validate_schema(result)
     assert isinstance(result, CollectionSchema)
@@ -1083,3 +1087,368 @@ def test_record_context_and_no_storage(record_args: dict[str, Any], tmp_path: Pa
     record_args["schema"] = replace(record_args["schema"], dimensions=0)
     with pytest.raises(errors.ValidationError, match="dimensions"):
         validator.validate_record(**record_args)
+
+
+@pytest.fixture
+def query_args(record_args: dict[str, Any]) -> dict[str, Any]:
+    return {"schema": record_args["schema"], "query_vector": [3, 4], "top_k": 1}
+
+
+@pytest.mark.parametrize("size", [1, 128, 384])
+@pytest.mark.parametrize("metric", list(DistanceMetric))
+def test_validate_query_defaults(size: int, metric: DistanceMetric) -> None:
+    schema = CollectionSchema(name="docs", dimensions=size, metric=metric)
+    query = validator.validate_query(schema=schema, query_vector=[3] * size, top_k=10**12)
+    assert isinstance(query, SearchQuery)
+    assert query.top_k == 10**12
+    assert query.index_type is query.nprobe is query.filter is None
+    assert not (query.include_payload or query.include_metadata or query.guarantee_coverage)
+    np.testing.assert_array_equal(query.query_vector, [3] * size)
+
+
+@pytest.mark.parametrize("dtype", ["f2", "f4", "f8", "i4", "u8", ">f4"])
+@pytest.mark.parametrize("readonly", [True, False])
+def test_validate_query_ownership(query_args: dict[str, Any], dtype: str, readonly: bool) -> None:
+    source = np.array([4, 7, 3], dtype=dtype)[::-2]
+    source.flags.writeable = not readonly
+    query_args["query_vector"] = source
+    first = validator.validate_query(**query_args).query_vector
+    second = validator.validate_query(**query_args).query_vector
+    assert not np.shares_memory(first, source) and not np.shares_memory(first, second)
+    assert first.dtype == np.float32 and first.flags.c_contiguous and not first.flags.writeable
+    assert source.flags.writeable == (not readonly)
+    if not readonly:
+        source[:] = 0
+    np.testing.assert_array_equal(first, [3, 4])
+    with pytest.raises(ValueError):
+        first[0] = 0
+    with pytest.raises(ValueError):
+        first.setflags(write=True)
+
+
+@pytest.mark.parametrize("values", [
+    [3, 4], (3, 4.0), range(3, 5), [-3.5, 4],
+    [np.finfo(np.float32).max, 0], [np.finfo(np.float32).smallest_subnormal, 0], [1e-30, 0],
+])
+@pytest.mark.parametrize("metric", list(DistanceMetric))
+def test_validate_query_record_parity(record_args: dict[str, Any], values: Any, metric: DistanceMetric) -> None:
+    if isinstance(values, list):
+        values = values.copy()
+    schema = replace(record_args["schema"], metric=metric)
+    record_args.update(schema=schema, embedding=values)
+    with np.errstate(all="raise"):
+        query = validator.validate_query(query_vector=values, schema=schema, top_k=1)
+        record = validator.validate_record(**record_args)
+    expected = np.array(values, dtype=np.float32)
+    if isinstance(values, list):
+        values.clear()
+    np.testing.assert_array_equal(query.query_vector, expected)
+    np.testing.assert_array_equal(query.query_vector, record.embedding)
+
+
+@pytest.mark.parametrize("values", [[0, 0], [-0.0, 0.0], [1e-50, -1e-50]])
+@pytest.mark.parametrize("metric", list(DistanceMetric))
+def test_validate_query_zero(query_args: dict[str, Any], values: Any, metric: DistanceMetric) -> None:
+    query_args.update(query_vector=values, schema=replace(query_args["schema"], metric=metric))
+    if metric is DistanceMetric.COSINE:
+        with pytest.raises(errors.ValidationError, match="nonzero"):
+            validator.validate_query(**query_args)
+    else:
+        np.testing.assert_array_equal(validator.validate_query(**query_args).query_vector, [0, 0])
+
+
+@pytest.mark.parametrize("bad", [
+    None, [], [1], [1, 2, 3], np.ones((1, 2)), np.ones((2, 1)), np.ones((2, 2)),
+    np.ones((1, 1, 2)), np.array(3), 4, np.array([False, True]), [1, True],
+    [1, np.bool_(False)], [1j, 0], np.array([1, 2], dtype=complex), ["1", "2"],
+    np.array([1, 2], dtype=object), np.ma.array([1, 2]), np.zeros(2, dtype=[("a", "i4")]),
+    np.zeros(2, dtype="datetime64[D]"), np.zeros(2, dtype="timedelta64[D]"), iter([1, 2]),
+    [np.inf, 1], [-np.inf, 0], [np.nan, 0], [1e40, 2], np.array([-1e40, 1]),
+])
+def test_validate_query_invalid_vector(query_args: dict[str, Any], bad: Any) -> None:
+    query_args.update(query_vector=bad, top_k=0)
+    with pytest.raises(errors.ValidationError, match="Embedding"):
+        validator.validate_query(**query_args)
+
+
+@pytest.mark.parametrize("field", ["top_k", "nprobe"])
+@pytest.mark.parametrize("bad", [0, -1, True, False, 1.0, 1.5, "1", np.bool_(True), np.int64(10), [], {}])
+def test_validate_query_positive_int(query_args: dict[str, Any], field: str, bad: Any) -> None:
+    query_args[field] = bad
+    with pytest.raises(errors.ValidationError, match=field):
+        validator.validate_query(**query_args)
+
+
+def test_validate_query_schema_and_k(query_args: dict[str, Any]) -> None:
+    query_args["top_k"] = None
+    with pytest.raises(errors.ValidationError, match="top_k"):
+        validator.validate_query(**query_args)
+    query_args["schema"] = None
+    with pytest.raises(errors.ValidationError, match="CollectionSchema"):
+        validator.validate_query(**query_args)
+
+
+@pytest.mark.parametrize("kind, probes", [
+    (None, None), (None, 8), (IndexType.BRUTE_FORCE, None), (IndexType.IVF, None),
+    (IndexType.IVF, 1), (IndexType.IVF, 8), (IndexType.IVF, 10**9),
+])
+def test_validate_query_strategy(query_args: dict[str, Any], kind: Any, probes: Any) -> None:
+    query_args["schema"] = replace(query_args["schema"], metric=DistanceMetric.DOT_PRODUCT)
+    query = validator.validate_query(**query_args, index_type=kind, nprobe=probes)
+    assert query.index_type is kind and query.nprobe == probes
+
+
+@pytest.mark.parametrize("bad", ["brute_force", "ivf", "unknown", True, 1, DistanceMetric.COSINE])
+def test_validate_query_bad_index(query_args: dict[str, Any], bad: Any) -> None:
+    with pytest.raises(errors.ValidationError, match="index_type"):
+        validator.validate_query(**query_args, index_type=bad)
+
+
+@pytest.mark.parametrize("kind", [IndexType.LSH, IndexType.HNSW])
+def test_validate_query_unsupported_index(query_args: dict[str, Any], kind: Any) -> None:
+    with pytest.raises(errors.UnsupportedFeatureError, match=kind.name):
+        validator.validate_query(**query_args, index_type=kind)
+
+
+def test_validate_query_exact_probes(query_args: dict[str, Any]) -> None:
+    with pytest.raises(errors.ValidationError, match="nprobe"):
+        validator.validate_query(**query_args, index_type=IndexType.BRUTE_FORCE, nprobe=1)
+
+
+@pytest.mark.parametrize("field", ["include_payload", "include_metadata", "guarantee_coverage"])
+@pytest.mark.parametrize("bad", [0, 1, "true", None, np.bool_(False), [], {}])
+def test_validate_query_bad_flags(query_args: dict[str, Any], field: str, bad: Any) -> None:
+    with pytest.raises(errors.ValidationError, match=field):
+        validator.validate_query(**query_args, **{field: bad})
+
+
+@pytest.mark.parametrize("flags", range(8))
+@pytest.mark.parametrize("kind", [IndexType.BRUTE_FORCE, IndexType.IVF])
+def test_validate_query_flags(query_args: dict[str, Any], flags: int, kind: Any) -> None:
+    names = ("include_payload", "include_metadata", "guarantee_coverage")
+    options = {name: bool(flags & (1 << i)) for i, name in enumerate(names)}
+    query = validator.validate_query(**query_args, index_type=kind, **options)
+    assert all(getattr(query, name) is value for name, value in options.items())
+
+
+@pytest.mark.parametrize("criteria", [{}, {"page": 1}, {"nested": [None, True, {"tag": "秘密"}]}])
+def test_validate_query_filter_unavailable(query_args: dict[str, Any], criteria: Any) -> None:
+    with pytest.raises(errors.UnsupportedFeatureError, match="filter"):
+        validator.validate_query(**query_args, filter=criteria)
+
+
+@pytest.mark.parametrize("bad", [
+    [], "private", False, lambda: pytest.fail("filter executed"), {1: "private"},
+    {"private": [{2: None}]}, {"private": np.nan}, {"private": np.inf},
+    {"private": object()}, {"private": "\ud800"},
+])
+def test_validate_query_bad_filter(query_args: dict[str, Any], bad: Any) -> None:
+    with pytest.raises(errors.ValidationError, match="filter") as caught:
+        validator.validate_query(**query_args, filter=bad)
+    assert "private" not in str(caught.value)
+
+
+def test_validate_query_cyclic_filter(query_args: dict[str, Any]) -> None:
+    criteria = {}
+    criteria["self"] = criteria
+    with pytest.raises(errors.ValidationError, match="circular"):
+        validator.validate_query(**query_args, filter=criteria)
+
+
+@pytest.fixture
+def batch_args(record_args: dict[str, Any]) -> dict[str, Any]:
+    return {"schema": record_args["schema"], "config": record_args["config"]}
+
+
+def _row(identifier: int) -> dict[str, Any]:
+    return {"vector_id": identifier, "embedding": [3, 4]}
+
+
+@pytest.mark.parametrize("factory", [list, tuple, iter])
+def test_validate_batch_empty(batch_args: dict[str, Any], factory: Any) -> None:
+    def unexpected(identifier: int) -> bool:
+        pytest.fail("Empty batch performed a lookup")
+
+    assert validator.validate_batch(factory([]), **batch_args, existing_ids=unexpected) == []
+    with pytest.raises(errors.ValidationError, match="EngineConfig"):
+        validator.validate_batch([], schema=batch_args["schema"], config=None)
+    with pytest.raises(errors.ValidationError, match="CollectionSchema"):
+        validator.validate_batch([], schema=None, config=batch_args["config"])
+
+
+@pytest.mark.parametrize("factory", [list, tuple, iter])
+def test_validate_batch_order_and_models(batch_args: dict[str, Any], factory: Any) -> None:
+    first = VectorRecord(vector_id=42, embedding=np.array([3, 4], dtype=np.float32))
+    data = [first, _row(2**64 - 1), _row(0), _row(9)]
+    result = validator.validate_batch(factory(data), **batch_args)
+    assert isinstance(result, list)
+    assert [r.vector_id for r in result] == [42, 2**64 - 1, 0, 9]
+    assert result[0] is not first and not np.shares_memory(result[0].embedding, first.embedding)
+    for r in result:
+        assert r.metadata is r.payload is None
+        np.testing.assert_array_equal(r.embedding, [3, 4])
+
+
+@pytest.mark.parametrize("bad", [
+    None, "abc", b"abc", bytearray(), 42, set(), frozenset(), np.ones((1, 2)),
+    _row(1), VectorRecord(vector_id=1, embedding=np.ones(2, dtype=np.float32)),
+])
+def test_validate_batch_container(batch_args: dict[str, Any], bad: Any) -> None:
+    with pytest.raises(errors.ValidationError, match="iterable"):
+        validator.validate_batch(bad, **batch_args)
+
+
+@pytest.mark.parametrize("bad", [
+    None, object(), [_row(2)], {}, {"embedding": [1, 2]}, {"vector_id": 2},
+    {**_row(2), "unknown": 3}, {**_row(2), "schema": None}, {**_row(2), "config": None},
+    {**_row(2), 0: "invalid"}, _row(-1), _row(2**64), _row(True),
+    *[{"vector_id": 2, "embedding": v} for v in (
+        [1], [1, True], [1j, 2], ["1", "2"], np.array([1, 2], dtype=object),
+        [1, np.nan], [1, np.inf], [1e40, 2], [0, 0],
+    )],
+    {**_row(2), "payload": 42}, {**_row(2), "payload": "secret\ud800"},
+    {**_row(2), "metadata": []}, {**_row(2), "metadata": {1: None}},
+    {**_row(2), "metadata": {"secret": [np.nan]}},
+])
+def test_validate_batch_bad_item(batch_args: dict[str, Any], bad: Any) -> None:
+    with pytest.raises(errors.ValidationError, match="position 1") as caught:
+        validator.validate_batch([_row(1), bad, _row(3)], **batch_args)
+    assert isinstance(caught.value.__cause__, errors.ValidationError)
+    assert "secret" not in str(caught.value)
+
+
+@pytest.mark.parametrize("metric", [DistanceMetric.DOT_PRODUCT, DistanceMetric.EUCLIDEAN])
+def test_validate_batch_zero(batch_args: dict[str, Any], metric: DistanceMetric) -> None:
+    batch_args["schema"] = replace(batch_args["schema"], metric=metric)
+    result = validator.validate_batch([{"vector_id": 1, "embedding": [0, 0]}], **batch_args)
+    np.testing.assert_array_equal(result[0].embedding, [0, 0])
+
+
+def test_validate_batch_metadata_rechecked(batch_args: dict[str, Any]) -> None:
+    record = VectorRecord(vector_id=1, embedding=np.ones(2, dtype=np.float32), metadata={})
+    record.metadata["cycle"] = record.metadata
+    with pytest.raises(errors.ValidationError, match="circular"):
+        validator.validate_batch([record], **batch_args)
+
+
+@pytest.mark.parametrize("identifier", [0, np.int32(3), np.uint64(2**64 - 1)])
+@pytest.mark.parametrize("gap", [0, 3])
+def test_validate_batch_duplicates(batch_args: dict[str, Any], identifier: Any, gap: int) -> None:
+    first = VectorRecord(vector_id=int(identifier), embedding=np.ones(2, dtype=np.float32))
+    rows = [first, *(_row(10+i) for i in range(gap)), _row(identifier)]
+    with pytest.raises(errors.DuplicateIDError, match=f"positions 0 and {gap+1}") as caught:
+        validator.validate_batch(rows, **batch_args, existing_ids=lambda _: pytest.fail("early lookup"))
+    assert isinstance(caught.value, errors.ValidationError)
+
+
+@pytest.mark.parametrize("existing", [None, set(), {100, 101}, frozenset({4}), {5: "x"}.keys()])
+def test_validate_batch_disjoint(batch_args: dict[str, Any], existing: Any) -> None:
+    rows = [_row(1), _row(2)]
+    assert len(validator.validate_batch(rows, **batch_args, existing_ids=existing)) == 2
+    assert len(validator.validate_batch(rows, **batch_args, existing_ids=existing)) == 2
+
+
+@pytest.mark.parametrize("position", [0, 1, 2])
+def test_validate_batch_conflicts(batch_args: dict[str, Any], position: int) -> None:
+    ids = [0, 27, 2**64 - 1]
+    rows = [_row(np.uint64(i)) for i in ids]
+    active = {ids[position]}
+    calls = []
+
+    def lookup(identifier: int) -> bool:
+        assert type(identifier) is int
+        calls.append(identifier)
+        return identifier in active
+
+    for source in (active, lookup):
+        with pytest.raises(errors.DuplicateIDError, match=f"position {position}"):
+            validator.validate_batch(rows, **batch_args, existing_ids=source)
+    assert calls == ids[:position + 1]
+    assert active == {ids[position]}
+
+
+@pytest.mark.parametrize("bad", [0, 1, "yes", None, np.bool_(False)])
+def test_validate_batch_callback_contract(batch_args: dict[str, Any], bad: Any) -> None:
+    with pytest.raises(errors.ValidationError, match="boolean"):
+        validator.validate_batch([_row(1)], **batch_args, existing_ids=lambda _: bad)
+
+
+@pytest.mark.parametrize("bad", [[], (), {}, 0, False, "active"])
+def test_validate_batch_lookup_type(batch_args: dict[str, Any], bad: Any) -> None:
+    with pytest.raises(errors.ValidationError, match="existing_ids"):
+        validator.validate_batch([], **batch_args, existing_ids=bad)
+
+
+@pytest.mark.parametrize("failure", [errors.StorageError("read failed"), RuntimeError("failed")])
+def test_validate_batch_external_errors(batch_args: dict[str, Any], failure: Exception) -> None:
+    def lookup(identifier: int) -> bool:
+        raise failure
+
+    def producer() -> Iterator[dict[str, Any]]:
+        yield _row(1)
+        raise failure
+
+    with pytest.raises(type(failure)) as caught:
+        validator.validate_batch([_row(1)], **batch_args, existing_ids=lookup)
+    assert caught.value is failure
+    with pytest.raises(type(failure)) as caught:
+        validator.validate_batch(producer(), **batch_args, existing_ids=lambda _: pytest.fail("lookup"))
+    assert caught.value is failure
+
+
+@pytest.mark.parametrize("position", [0, 1, 2])
+def test_validate_batch_local_failure(batch_args: dict[str, Any], position: int) -> None:
+    rows = [_row(i) for i in range(3)]
+    rows[position]["embedding"] = [0, 0]
+    with pytest.raises(errors.ValidationError, match=f"position {position}"):
+        validator.validate_batch(rows, **batch_args, existing_ids=lambda _: pytest.fail("lookup"))
+    assert rows[position]["embedding"] == [0, 0]
+
+
+@pytest.mark.parametrize("field, value", [("payload", "😀"), ("metadata", {"a": 1})])
+def test_validate_batch_limits(batch_args: dict[str, Any], field: str, value: Any) -> None:
+    batch_args["config"] = EngineConfig(max_payload_bytes=3, max_metadata_bytes=6)
+    with pytest.raises(errors.ValidationError, match="position 1"):
+        validator.validate_batch([_row(1), {**_row(2), field: value}], **batch_args)
+
+
+def test_validate_batch_document_ownership(batch_args: dict[str, Any]) -> None:
+    shared = np.array([3, 4], dtype=np.float32)
+    metadata = {"doc": "A", "pages": [1, 2]}
+    texts = ["  First chunk\n", "दूसरा अंश 📝"]
+    rows = [dict(vector_id=i, embedding=shared, payload=text, metadata=metadata)
+            for i, text in enumerate(texts)]
+    rows.append({**_row(2), "metadata": {}, "payload": ""})
+    result = validator.validate_batch(rows, **batch_args)
+    rows[0].clear()
+    rows.clear()
+    shared[:] = 0
+    metadata["pages"].clear()
+    assert [r.payload for r in result] == texts + [""]
+    assert result[-1].metadata == {}
+    result[0].metadata["pages"].append(3)
+    assert result[1].metadata == {"doc": "A", "pages": [1, 2]}
+    assert not np.shares_memory(result[0].embedding, result[1].embedding)
+    for r in result:
+        np.testing.assert_array_equal(r.embedding, [3, 4])
+        assert not r.embedding.flags.writeable
+
+
+def test_validate_batch_context_once(batch_args: dict[str, Any], monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.chdir(tmp_path)
+    with patch.object(validator, "validate_schema", wraps=validator.validate_schema) as schema_check, \
+         patch.object(validator, "validate_config", wraps=validator.validate_config) as config_check:
+        calls = []
+
+        def lookup(identifier: int) -> bool:
+            calls.append(identifier)
+            return False
+
+        result = validator.validate_batch(
+            (_row(i) for i in range(10)), **batch_args,
+            existing_ids=lookup,
+        )
+        schema_check.assert_called_once()
+        config_check.assert_called_once()
+        assert [r.vector_id for r in result] == calls == list(range(10))
+    assert not list(tmp_path.iterdir())
