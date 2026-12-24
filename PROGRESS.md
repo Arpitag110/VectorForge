@@ -1,13 +1,13 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 24 December 2026 (SES-006)
+**Last updated:** 24 December 2026 (SES-007)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-006 started with a clean main at d60b979.
+**Repository inspection:** SES-007 started with a clean main at 234bef9.
 
-> Student accepted P01-T01 through P01-T05. P01-T06 is TESTED pending review.
+> Student accepted P01-T01 through P01-T06. P01-T07 is TESTED pending review.
 
 ## 1. Current development snapshot
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 5/114 (4.39%) |
-| Verified core/baseline tasks completed | 5/94 (5.32%) |
+| Verified completed tasks | 6/114 (5.26%) |
+| Verified core/baseline tasks completed | 6/94 (6.38%) |
 | Verified completed phases | 0 |
-| Implementation tests executed | 318 passed in .venv (EV-018) |
-| Benchmarks executed | Not verified |
-| Latest Git commit | d60b979 (P01-T05) |
+| Implementation tests executed | 509 passed in .venv with warnings treated as errors (EV-022) |
+| Benchmarks executed | Record validation timing only (VAL-001). Engine benchmarks pending. |
+| Latest Git commit | 234bef9 (P01-T06) |
 | Current phase | P01 — Core Foundation |
-| Next proposed tasks | Student review of P01-T06 |
-| Implementation approval | Through P01-T06 only |
+| Next proposed tasks | Student review of P01-T07 |
+| Implementation approval | Through P01-T07 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -65,7 +65,7 @@ All four documents verified at the repository root in SES-002.
 
 | Phase | Scope | Tasks | Core / stretch | DONE | Status |
 |---|---|---:|---:|---:|---|
-| P01 | Core Foundation | 11 | 11 / 0 | 5 | IN_PROGRESS (45.45% DONE, 1 TESTED) |
+| P01 | Core Foundation | 11 | 11 / 0 | 6 | IN_PROGRESS (54.55% DONE, 1 TESTED) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
@@ -96,8 +96,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 | P01-T03 | core/models.py | M | DONE | EV-006 to EV-009, DEC-010 and DEC-011. Student confirmed acceptance and commit bad3259. |
 | P01-T04 | core/exceptions.py | M | DONE | EV-010 to EV-012, DEC-012. Student confirmed completion and commit b6b2231. |
 | P01-T05 | core/config.py | B | DONE | EV-013 to EV-015, DEC-013. Student confirmed completion and commit d60b979. |
-| P01-T06 | core/validator.py schema | M | TESTED | EV-016 to EV-018, DEC-014. Awaiting student review. |
-| P01-T07 | core/validator.py: vector/record | M | NOT_STARTED | — |
+| P01-T06 | core/validator.py schema | M | DONE | EV-016 to EV-018, DEC-014. Student confirmed completion and commit 234bef9. |
+| P01-T07 | core/validator.py vector/record | M | TESTED | EV-019 to EV-022, DEC-015. Awaiting student review. |
 | P01-T08 | core/validator.py: query/batch | M | NOT_STARTED | — |
 | P01-T09 | tests/test_core.py | M | NOT_STARTED | — |
 | P01-T10 | benchmarks/vector_representation.py | B | NOT_STARTED | — |
@@ -307,8 +307,10 @@ Do not start storage implementation before the Phase 1 gate. The student's first
 - [x] Implement and test P01-T05 engine configuration.
 - [x] Obtain student acceptance of P01-T05.
 - [x] Implement and test P01-T06 collection schema validation.
-- [ ] Obtain student acceptance of P01-T06.
-- [ ] Implement record, query and batch validation.
+- [x] Obtain student acceptance of P01-T06.
+- [x] Implement and test P01-T07 individual records and metadata.
+- [ ] Obtain student acceptance of P01-T07.
+- [ ] Implement query and batch validation.
 - [ ] Execute Phase 1 tests and NumPy representation experiment.
 - [ ] Review student understanding and verify phase gate.
 
@@ -368,6 +370,10 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-016 | 2026-12-24 | P01-T06 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k test_validate_schema` | 152 passed, 166 deselected in 2.55s | tests/test_core.py | d60b979 + local |
 | EV-017 | 2026-12-24 | P01-T01–T05 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k "not test_validate_schema"` | 166 passed, 152 deselected in 1.45s | tests/test_core.py | d60b979 + local |
 | EV-018 | 2026-12-24 | P01-T01–T06 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider` | Full suite, 318 passed in 1.60s | tests/test_core.py | d60b979 + local |
+| EV-019 | 2026-12-24 | P01-T07 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k test_record_ --tb=short` | 191 passed, 318 deselected in 2.89s. Corrected one unitless timedelta fixture warning. | tests/test_core.py | 234bef9 + local |
+| EV-020 | 2026-12-24 | P01-T07 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k test_record_ -W error` | 191 passed, 318 deselected in 3.30s | tests/test_core.py | 234bef9 + local |
+| EV-021 | 2026-12-24 | P01-T01–T06 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider tests/test_core.py -k "not test_record_" -W error` | 318 passed, 191 deselected in 4.08s | tests/test_core.py | 234bef9 + local |
+| EV-022 | 2026-12-24 | P01-T01–T07 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider -W error` | Full suite, 509 passed in 5.13s | tests/test_core.py | 234bef9 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -382,7 +388,39 @@ Test results should include counts, failure details and whether the test covered
 
 ## 9. Benchmark evidence register
 
-No benchmark numbers have been generated or verified. Use run IDs and raw results from benchmark scripts. A planned configuration is not measured evidence.
+Engine benchmarks remain pending. VAL-001 is a local validation timing check on 2026-12-24 at 234bef9 plus SES-007 changes. Windows 11 build 26300, Intel64 family 6 model 186 stepping 3, Python 3.13.7, NumPy 2.5.5, single Python loop, default numerical library settings. Each measurement reuses one input after 50 warmups. Totals include the loop and 1,000 cosine record validations and constructions. One run per case, no search or storage. No performance conclusions drawn.
+
+| D | Float32 ns | Float64 ns | Strided Float32 ns | Float32 with chunk and metadata ns |
+|---|---:|---:|---:|---:|
+| 128 | 154745000 | 178294500 | 162657200 | 250227300 |
+| 384 | 172136600 | 189948300 | 169965300 | 191348500 |
+
+<details>
+<summary>VAL-001 PowerShell command</summary>
+
+```powershell
+.\.venv\Scripts\python.exe -B -I -c "
+import numpy as np, platform, sys
+from time import perf_counter_ns
+from vectorforge.core.validator import validate_record
+from vectorforge.core.config import EngineConfig
+from vectorforge.core.models import CollectionSchema
+from vectorforge.core.enums import DistanceMetric
+print(platform.platform(), platform.processor(), sys.version, np.__version__)
+config = EngineConfig()
+rng = np.random.default_rng(42)
+for d in (128,384):
+    schema = CollectionSchema(name='bench', dimensions=d, metric=DistanceMetric.COSINE)
+    a = rng.standard_normal(2*d).astype(np.float32)
+    for x, extra in [(a[:d], {}), (a[:d].astype(float), {}), (a[::2], {}), (a[:d], dict(payload='chunk', metadata={'pages':[1,2]}))]:
+        for i in range(1050):
+            if i == 50: start = perf_counter_ns()
+            validate_record(vector_id=i, embedding=x, schema=schema, config=config, **extra)
+        print(d, perf_counter_ns()-start)
+"
+```
+
+</details>
 
 | Dataset | N | D | Exact baseline | IVF experiment | Raw run ID / result path |
 |---|---:|---:|---|---|---|
@@ -418,6 +456,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-012 | Exception hierarchy (DESIGN §4.4) | Single inheritance from VectorForgeError. DuplicateIDError specializes ValidationError. StorageError covers corruption, unsupported formats and uncertain commits. Handle uncertain commits before generic storage failures. Preserve original causes with explicit chaining. StaleIndexError is internal and excluded from the 11 public exports. | P01-T04, EV-010 | Approved in SES-004 |
 | DEC-013 | Engine configuration (DESIGN §15, P01-UT14) | Frozen EngineConfig defaults to Path("vectorforge_data"). Validate defaults, explicit UTF-8 JSON and programmatic overrides in order. Mappings replace selected fields. A full EngineConfig replaces all five. Reject unknown and duplicate keys and require positive Python integers. Preserve relative paths without creating directories. | P01-T05, EV-013 | Approved in SES-005 |
 | DEC-014 | Schema validation (DESIGN §§4, 5, 15) | Preserve UUIDs including nil and exact case. Reject traversal components, separators, controls and surrounding whitespace in names. Require native integer dimensions 1 through 2^32−1, Float32 and metric enums, model identity for revisions and integer version 1. Return a frozen copy with a canonical UTC timestamp. Report the first failure via ValidationError. | P01-T06, EV-016 | Approved in SES-006 |
+| DEC-015 | Record validation (DESIGN §§4.4, 5.4, 15) | Validate raw types before conversion. Preserve unnormalized Float32 values and test cosine squared norm in Float64. Count strict compact UTF-8 JSON bytes during traversal. VectorRecord owns the final copies. Standalone metadata validation returns a deep copy. | P01-T07, EV-020 | Approved in SES-007 |
 
 ### New decision template
 
@@ -457,6 +496,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-004 | 2026-12-23 | P01-T04 on main at bad3259 | T03 accepted. Implemented 12 approved exceptions with a shared message constructor. T04 TESTED pending student review. No new dependencies. | vectorforge/core/exceptions.py, tests/test_core.py, PROGRESS.md. EV-010 to EV-012. No new commit. |
 | SES-005 | 2026-12-23 | P01-T05 on main at b6b2231 | T04 accepted. Implemented EngineConfig, load_config and validate_config with existing ValidationError and StorageError. T05 TESTED pending student review. No new dependencies. | vectorforge/core/config.py, tests/test_core.py, PROGRESS.md. EV-013 to EV-015. No new commit. |
 | SES-006 | 2026-12-24 | P01-T06 on main at d60b979 | T05 accepted. Implemented validate_schema with no catalog or storage access. T06 TESTED pending student review. | vectorforge/core/validator.py, tests/test_core.py, PROGRESS.md. EV-016 to EV-018. No new commit. |
+| SES-007 | 2026-12-24 | P01-T07 on main at 234bef9 | T06 accepted. Implemented validate_record and validate_metadata. Extended the existing validator export assertion. T07 TESTED pending review. | vectorforge/core/validator.py, tests/test_core.py, PROGRESS.md. EV-019 to EV-022, VAL-001. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -481,9 +521,9 @@ Student review:
 ### Current handoff
 
 - Current phase: P01.
-- Review P01-T06 using EV-016 to EV-018. The phase gate remains open.
-- Schema checks are local. Catalog uniqueness, stored schema immutability and actual embedding compatibility are outside this validator.
-- P01-T07 remains unstarted and requires approval.
+- Review P01-T07 using EV-019 to EV-022. The phase gate remains open.
+- Pass raw components before model construction. Duplicate detection is deferred to batch and persisted collection operations.
+- P01-T08 remains unstarted and requires approval.
 - No storage, index, search execution or benchmark work was performed.
 
 ## 13. Final submission readiness

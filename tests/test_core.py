@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
 from enum import StrEnum
 from importlib import import_module
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 import numpy as np
@@ -787,7 +788,7 @@ def test_validate_schema_version(valid_schema: CollectionSchema, invalid: object
 
 
 def test_validate_schema_frozen_copy(valid_schema: CollectionSchema) -> None:
-    assert validator.__all__ == ["validate_schema"]
+    assert validator.__all__ == ["validate_schema", "validate_record", "validate_metadata"]
     result = validator.validate_schema(valid_schema)
     again = validator.validate_schema(result)
     assert isinstance(result, CollectionSchema)
@@ -817,3 +818,268 @@ def test_validate_schema_no_catalog(
     for schema in (valid_schema, same_name, same_id):
         assert validator.validate_schema(schema) == schema
     assert not list(tmp_path.iterdir())
+
+
+@pytest.fixture
+def record_args() -> dict[str, object]:
+    return {
+        "vector_id": 42,
+        "embedding": [3, 4],
+        "schema": CollectionSchema(name="docs", dimensions=2, metric=DistanceMetric.COSINE),
+        "config": EngineConfig(),
+    }
+
+
+@pytest.mark.parametrize("identifier", [
+    0, 1, 2**32, 2**63, 2**64 - 1, np.int8(1), np.int16(2), np.int32(3),
+    np.int64(4), np.uint8(0), np.uint16(5), np.uint32(6), np.uint64(2**64 - 1),
+])
+def test_record_id(record_args: dict[str, Any], identifier: Any) -> None:
+    record_args["vector_id"] = identifier
+    record = validator.validate_record(**record_args)
+    assert type(record.vector_id) is int and record.vector_id == int(identifier)
+
+
+@pytest.mark.parametrize("invalid", [
+    -1, np.int64(-5), 2**64, 2**100, True, False, np.bool_(True), 1.0,
+    np.float32(1), "1", 1j, np.array(1), None, np.timedelta64(3, "D"), np.datetime64("2020"),
+])
+def test_record_bad_id_first(record_args: dict[str, Any], invalid: Any) -> None:
+    record_args.update(vector_id=invalid, embedding=None)
+    with pytest.raises(errors.ValidationError, match="vector_id"):
+        validator.validate_record(**record_args)
+
+
+@pytest.mark.parametrize("dtype", [
+    "float16", "float32", "float64", "int8", "int16", "int32", "int64",
+    "uint8", "uint16", "uint32", "uint64", ">f4", ">f8",
+])
+@pytest.mark.parametrize("readonly", [False, True])
+def test_record_array_ownership(record_args: dict[str, Any], dtype: Any, readonly: bool) -> None:
+    array = np.array([4, 7, 3], dtype=dtype)[::-2]
+    array.flags.writeable = not readonly
+    record_args["embedding"] = array
+    a = validator.validate_record(**record_args)
+    b = validator.validate_record(**record_args)
+    assert a.vector_id == b.vector_id == 42
+    assert not np.shares_memory(a.embedding, b.embedding)
+    assert not np.shares_memory(a.embedding, array)
+    np.testing.assert_array_equal(array, [3, 4])
+    assert array.flags.writeable == (not readonly)
+    if not readonly:
+        array[:] = 0
+    np.testing.assert_array_equal(a.embedding, [3, 4])
+    assert a.embedding.dtype == np.float32 and a.embedding.shape == (2,)
+    assert a.embedding.flags.c_contiguous and not a.embedding.flags.writeable
+    with pytest.raises(ValueError):
+        a.embedding[0] = 0
+    with pytest.raises(ValueError):
+        a.embedding.setflags(write=True)
+
+
+@pytest.mark.parametrize("values", [
+    [3, 4], [3.0, 4.0], [3, 4.0], (3, 4), range(3, 5), [np.float16(3), np.uint64(4)],
+])
+@pytest.mark.parametrize("metric", list(DistanceMetric))
+def test_record_unscaled_sequence(record_args: dict[str, Any], values: Any, metric: DistanceMetric) -> None:
+    source = values.copy() if isinstance(values, list) else values
+    record_args.update(embedding=source, schema=replace(record_args["schema"], metric=metric))
+    record = validator.validate_record(**record_args)
+    if isinstance(source, list):
+        source.clear()
+    np.testing.assert_array_equal(record.embedding, [3, 4])
+    assert record.payload is record.metadata is None
+
+
+@pytest.mark.parametrize("size", [1, 128, 384, 768])
+def test_record_dimensions(record_args: dict[str, Any], size: int) -> None:
+    record_args.update(embedding=np.ones(size), schema=replace(record_args["schema"], dimensions=size))
+    assert validator.validate_record(**record_args).embedding.shape == (size,)
+
+
+@pytest.mark.parametrize("bad", [
+    None, [], [1], [1, 2, 3], np.array([]), np.ones((1, 2)), np.ones((2, 1)),
+    np.ones((2, 2)), np.ones((1, 1, 2)), np.array(3), 3, np.array([True, False]),
+    [True, False], [1.0, True], [np.bool_(False), 1], np.array([1+0j, 2]), [1j, 2],
+    np.array(["1", "2"]), ["1", "2"], [1, "2"], np.array([1, 2], dtype=object),
+    np.zeros(2, dtype=[("x", "i4")]), np.zeros(2, dtype="datetime64[D]"),
+    np.zeros(2, dtype="timedelta64[D]"), [np.timedelta64(1, "D"), 2],
+    np.ma.array([1, 2], mask=[False, True]), [[1], [2, 3]], {}, {1, 2},
+    b"12", bytearray(b"12"), "12", iter([1, 2]), [[1, 2]], range(2**100),
+])
+def test_record_bad_embedding(record_args: dict[str, Any], bad: Any) -> None:
+    record_args["embedding"] = bad
+    with pytest.raises(errors.ValidationError, match="Embedding"):
+        validator.validate_record(**record_args)
+
+
+@pytest.mark.parametrize("bad", [
+    np.nan, np.inf, -np.inf, 1e40, -1e40,
+    np.nextafter(float(np.finfo(np.float32).max), np.inf),
+])
+@pytest.mark.parametrize("as_array", [True, False])
+def test_record_nonfinite_overflow(record_args: dict[str, Any], bad: Any, as_array: bool) -> None:
+    source = np.array([bad, 1.0]) if as_array else [bad, 1.0]
+    record_args["embedding"] = source
+    with np.errstate(all="raise"):
+        before = np.geterr()
+        with pytest.raises(errors.ValidationError, match="Embedding"):
+            validator.validate_record(**record_args)
+        assert np.geterr() == before
+    np.testing.assert_array_equal(source, [bad, 1.0])
+
+
+@pytest.mark.parametrize("value", [2**500, -(2**500)])
+def test_record_huge_integer(record_args: dict[str, Any], value: Any) -> None:
+    record_args["embedding"] = [value, 1]
+    with pytest.raises(errors.ValidationError, match="Float32"):
+        validator.validate_record(**record_args)
+
+
+@pytest.mark.parametrize("value", [
+    np.finfo(np.float32).max, -np.finfo(np.float32).max,
+    np.finfo(np.float32).smallest_subnormal, 1e-30, -1.25, 0.123456789,
+])
+def test_record_cosine_nonzero_extremes(record_args: dict[str, Any], value: Any) -> None:
+    record_args["embedding"] = np.array([value, -0.0], dtype=np.float64)
+    with np.errstate(all="raise"):
+        result = validator.validate_record(**record_args)
+    np.testing.assert_array_equal(result.embedding, [np.float32(value), -0.0])
+    assert np.signbit(result.embedding[1])
+
+
+@pytest.mark.parametrize("metric", list(DistanceMetric))
+@pytest.mark.parametrize("values", [[0, 0], [-0.0, 0.0], [1e-50, -1e-50]])
+def test_record_zero_after_conversion(record_args: dict[str, Any], metric: DistanceMetric, values: Any) -> None:
+    record_args.update(embedding=values, schema=replace(record_args["schema"], metric=metric))
+    with np.errstate(all="raise"):
+        if metric is DistanceMetric.COSINE:
+            with pytest.raises(errors.ValidationError, match="nonzero"):
+                validator.validate_record(**record_args)
+        else:
+            np.testing.assert_array_equal(validator.validate_record(**record_args).embedding, [0, 0])
+        assert np.geterr()["under"] == "raise"
+
+
+@pytest.mark.parametrize("payload", [
+    None, "", "   ", "A document chunk.", "  Café\nनमस्ते\t😀\r\n", "a\x00b", "e\u0301", "a" * 2**20,
+], ids=["absent", "empty", "spaces", "chunk", "unicode", "nul", "combining", "one-mib"])
+def test_record_payload_exact(record_args: dict[str, Any], payload: str | None) -> None:
+    assert validator.validate_record(**record_args, payload=payload).payload == payload
+
+
+@pytest.mark.parametrize("bad", [b"text", 1, True, {}, [], "secret\ud800"])
+def test_record_bad_payload(record_args: dict[str, Any], bad: Any) -> None:
+    with pytest.raises(errors.ValidationError, match="Payload") as caught:
+        validator.validate_record(**record_args, payload=bad)
+    assert "secret" not in str(caught.value)
+    if isinstance(bad, str):
+        assert isinstance(caught.value.__cause__, UnicodeEncodeError)
+
+
+@pytest.mark.parametrize("text,size", [("abc", 3), ("éé", 4), ("अ", 3), ("😀A", 5)])
+def test_record_payload_limit(record_args: dict[str, Any], text: str, size: int) -> None:
+    for limit in (size, size + 1):
+        record_args["config"] = EngineConfig(max_payload_bytes=limit)
+        assert validator.validate_record(**record_args, payload=text).payload == text
+    record_args["config"] = EngineConfig(max_payload_bytes=size - 1)
+    with pytest.raises(errors.ValidationError, match="Payload"):
+        validator.validate_record(**record_args, payload=text)
+
+
+@pytest.mark.parametrize("data,size", [
+    ({}, 2), ({"a": 1}, 7), ({"x": "A"}, 9), ({"x": "é"}, 10),
+    ({"x": "अ"}, 11), ({"x": "😀"}, 12), ({"é": 1}, 8), ({"x": "\n"}, 10),
+])
+def test_record_metadata_limit(record_args: dict[str, Any], data: Any, size: int) -> None:
+    config = EngineConfig(max_metadata_bytes=size, max_payload_bytes=1)
+    record_args["config"] = config
+    result = validator.validate_record(**record_args, metadata=data, payload="X")
+    assert result.metadata == data and result.metadata is not data
+    assert validator.validate_metadata(data, config=config) == data
+    smaller = replace(config, max_metadata_bytes=size - 1)
+    with pytest.raises(errors.ValidationError, match="Metadata"):
+        validator.validate_metadata(data, config=smaller)
+    record_args["config"] = smaller
+    with pytest.raises(errors.ValidationError, match="Metadata"):
+        validator.validate_record(**record_args, metadata=data)
+    assert validator.validate_metadata(None, config=smaller) is None
+
+
+def test_record_document_ownership(record_args: dict[str, Any]) -> None:
+    pages = {"pages": [1, 2]}
+    data = {"": None, "doc": "研究", "source": pages, "other": pages,
+            "values": [True, False, -2.5, {}, [], '"\\\t']}
+    text = "  Vector search\n第二段  "
+    encoded = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+    config = EngineConfig(max_metadata_bytes=len(encoded))
+    record_args["config"] = config
+    independent = validator.validate_metadata(data, config=config)
+    first = validator.validate_record(**record_args, payload=text, metadata=data)
+    record_args["vector_id"] = 43
+    second = validator.validate_record(**record_args, payload="Next", metadata=data)
+    with pytest.raises(errors.ValidationError):
+        validator.validate_metadata(data, config=replace(config, max_metadata_bytes=len(encoded)-1))
+    pages["pages"].append(3)
+    assert independent == first.metadata == second.metadata == json.loads(encoded)
+    independent["source"]["pages"].clear()
+    first.metadata["source"]["pages"].append(4)
+    assert second.metadata["source"]["pages"] == [1, 2]
+    assert first.payload == text and first.vector_id == 42
+
+
+@pytest.mark.parametrize("bad", [
+    [], "text", 42, True, {1: "doc"}, {"x": [{False: 1}]},
+    {"private": [float("nan")]}, {"x": float("inf")}, {"x": -float("inf")},
+    {"x": (1, 2)}, {"x": {1}}, {"x": b"abc"}, {"x": np.ones(2)},
+    {"x": np.int64(1)}, {"x": np.float64(1)}, {"x": np.bool_(True)},
+    {"x": datetime(2026, 1, 1)}, {"x": UUID(int=1)}, {"x": object()},
+    {"private\ud800": 1}, {"x": "private\ud800"},
+])
+def test_record_bad_metadata(record_args: dict[str, Any], bad: Any) -> None:
+    with pytest.raises(errors.ValidationError, match="Metadata") as caught:
+        validator.validate_metadata(bad, config=record_args["config"])
+    assert "private" not in str(caught.value)
+    with pytest.raises(errors.ValidationError, match="Metadata"):
+        validator.validate_record(**record_args, metadata=bad)
+
+
+def test_record_metadata_no_custom_copy(record_args: dict[str, Any]) -> None:
+    class Unsafe:
+        def __deepcopy__(self, memo: dict[int, object]) -> None:
+            pytest.fail("A custom copy hook was invoked")
+
+    with pytest.raises(errors.ValidationError):
+        validator.validate_record(**record_args, metadata={"x": Unsafe()})
+
+
+def test_record_metadata_cycles_and_depth(record_args: dict[str, Any]) -> None:
+    direct = {}
+    direct["self"] = direct
+    items = []
+    items.append(items)
+    indirect = {"child": []}
+    indirect["child"].append(indirect)
+    for data in (direct, {"items": items}, indirect):
+        with pytest.raises(errors.ValidationError, match="circular"):
+            validator.validate_record(**record_args, metadata=data)
+    deep = {}
+    for _ in range(2000):
+        deep = {"x": deep}
+    with pytest.raises(errors.ValidationError):
+        validator.validate_record(**record_args, metadata=deep)
+
+
+def test_record_context_and_no_storage(record_args: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert isinstance(validator.validate_record(**record_args), VectorRecord)
+    assert not list(tmp_path.iterdir())
+    record_args["embedding"] = [1]
+    with pytest.raises(errors.ValidationError, match="Expected 2, received 1"):
+        validator.validate_record(**record_args)
+    record_args["config"] = None
+    with pytest.raises(errors.ValidationError, match="EngineConfig"):
+        validator.validate_record(**record_args)
+    record_args["schema"] = replace(record_args["schema"], dimensions=0)
+    with pytest.raises(errors.ValidationError, match="dimensions"):
+        validator.validate_record(**record_args)
