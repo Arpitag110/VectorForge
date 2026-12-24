@@ -12,6 +12,7 @@ dependencies = ["numpy>=2.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+benchmark = ["psutil", "matplotlib"]
 
 [tool.setuptools.packages.find]
 include = ["vectorforge", "vectorforge.*"]

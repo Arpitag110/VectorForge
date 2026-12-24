@@ -1,0 +1,67 @@
+{
+  "run_id": "20261224T150109678070Z",
+  "started_at_utc": "2026-12-24T15:01:09.678070+00:00",
+  "status": "complete",
+  "configuration": {
+    "sizes": [
+      1000,
+      10000,
+      100000
+    ],
+    "dimensions": 128,
+    "seed": 42,
+    "access_seed": 12345,
+    "schedule_seed": 2026,
+    "warmups": 2,
+    "repeats": 10,
+    "memory_trials": 5,
+    "block_rows": 4096,
+    "rss_interval_ms": 5
+  },
+  "command": [],
+  "git_commit": "43c948545034dd882b0856aab90bc416979d137a",
+  "git_dirty": true,
+  "script_sha256": "d7c2866c7df55cf9741d7f9e8037e218c96f2860b1214f105d9b215eb639f1ff",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-1334U",
+  "architecture": "AMD64",
+  "physical_cores": 10,
+  "logical_cpus": 12,
+  "total_ram_bytes": 16849256448,
+  "available_ram_bytes": 3023802368,
+  "versions": {
+    "python": "3.13.7",
+    "numpy": "2.5.5",
+    "psutil": "7.2.2",
+    "matplotlib": "3.11.2"
+  },
+  "worker_threads": {
+    "OMP_NUM_THREADS": 1,
+    "OPENBLAS_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1,
+    "NUMEXPR_NUM_THREADS": 1
+  },
+  "timer": {
+    "implementation": "QueryPerformanceCounter()",
+    "monotonic": true,
+    "adjustable": false,
+    "resolution": 1e-07
+  },
+  "cache": "warm in-memory scans",
+  "rss": "median of five readings, parent sampled peak",
+  "fingerprints": {
+    "1000": {
+      "data": "cf8cca8a16916a4d9556483be43b15241358254f6cff28ffca91ca058376309c",
+      "order": "af932d923ebc2a7b53f77cec9213ab80711a2692fd3ac2516241ec5a9b946c1a"
+    },
+    "10000": {
+      "data": "bab8b1462908f024417075e883a4b415b028be477ee5524dab3672c81bd078c0",
+      "order": "8b1d077a7743d700150ced1cad247ac752ae1b196532552194a4c0fad1be18f9"
+    },
+    "100000": {
+      "data": "14770f2e83f6127aaa16a15cb82fef9380c0205d27ac856f79f19682669d403d",
+      "order": "a986ec14e68900cc63f3d449b462fb0ad4cbecf17dee2a86429d222d186b1caf"
+    }
+  },
+  "completed_at_utc": "2026-12-24T15:07:31.954903+00:00"
+}

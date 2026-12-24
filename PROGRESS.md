@@ -1,13 +1,13 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 24 December 2026 (SES-009)
+**Last updated:** 24 December 2026 (SES-010)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-009 started with a clean main at fae06c9.
+**Repository inspection:** SES-010 started with a clean main at 43c9485.
 
-> Student accepted P01-T01 through P01-T08. P01-T09 is TESTED pending review.
+> Student accepted P01-T01 through P01-T09. P01-T10 is TESTED pending review.
 
 ## 1. Current development snapshot
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 8/114 (7.02%) |
-| Verified core/baseline tasks completed | 8/94 (8.51%) |
+| Verified completed tasks | 9/114 (7.89%) |
+| Verified core/baseline tasks completed | 9/94 (9.57%) |
 | Verified completed phases | 0 |
-| Implementation tests executed | 789 passed, 0 failed, 0 skipped in .venv with warnings treated as errors (EV-029) |
-| Benchmarks executed | Validation timings only (VAL-001 and VAL-002). Engine benchmarks pending. |
-| Latest Git commit | fae06c9 (P01-T08) |
+| Implementation tests executed | 813 passed, 0 failed, 0 skipped in .venv with warnings treated as errors (EV-033) |
+| Benchmarks executed | VAL-001, VAL-002 and REP-001. Engine benchmarks pending. |
+| Latest Git commit | 43c9485 (P01-T09) |
 | Current phase | P01 — Core Foundation |
-| Next proposed tasks | Student review of P01-T09 |
-| Implementation approval | Through P01-T09 only |
+| Next proposed tasks | Student review of P01-T10 |
+| Implementation approval | Through P01-T10 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -65,7 +65,7 @@ All four documents verified at the repository root in SES-002.
 
 | Phase | Scope | Tasks | Core / stretch | DONE | Status |
 |---|---|---:|---:|---:|---|
-| P01 | Core Foundation | 11 | 11 / 0 | 8 | IN_PROGRESS (72.73% DONE, 1 TESTED) |
+| P01 | Core Foundation | 11 | 11 / 0 | 9 | IN_PROGRESS (81.82% DONE, 1 TESTED) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
@@ -99,8 +99,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 | P01-T06 | core/validator.py schema | M | DONE | EV-016 to EV-018, DEC-014. Student confirmed completion and commit 234bef9. |
 | P01-T07 | core/validator.py vector/record | M | DONE | EV-019 to EV-022, DEC-015. Student confirmed completion and commit 8889519. |
 | P01-T08 | core/validator.py query/batch | M | DONE | EV-023 to EV-026, DEC-016. Student confirmed completion and commit fae06c9. |
-| P01-T09 | tests/test_core.py | M | TESTED | EV-027 to EV-030. Awaiting student review. |
-| P01-T10 | benchmarks/vector_representation.py | B | NOT_STARTED | — |
+| P01-T09 | tests/test_core.py | M | DONE | EV-027 to EV-030. Student confirmed completion and commit 43c9485. |
+| P01-T10 | benchmarks/vector_representation.py | B | TESTED | REP-001, EV-031 to EV-033. Awaiting student review. |
 | P01-T11 | Documentation review | B | NOT_STARTED | — |
 
 ### P02 — Binary Storage Foundation
@@ -313,8 +313,9 @@ Do not start storage implementation before the Phase 1 gate. The student's first
 - [x] Implement query and batch validation.
 - [x] Obtain student acceptance of P01-T08.
 - [x] Execute Phase 1 tests.
-- [ ] Obtain student acceptance of P01-T09.
-- [ ] Execute NumPy representation experiment.
+- [x] Obtain student acceptance of P01-T09.
+- [x] Execute NumPy representation experiment.
+- [ ] Obtain student acceptance of P01-T10.
 - [ ] Review student understanding and verify phase gate.
 
 ### Start-of-session environment record
@@ -385,6 +386,9 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-028 | 2026-12-24 | P01-T09 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider -W error -ra -k "not phase1"` | 761 passed, 28 deselected in 6.92s | tests/test_core.py | fae06c9 + local |
 | EV-029 | 2026-12-24 | P01-T09 | `.\.venv\Scripts\python.exe -B -I -m pytest -q -p no:cacheprovider -W error -ra` | 789 passed, 0 failed, 0 skipped in 7.12s | tests/test_core.py | fae06c9 + local |
 | EV-030 | 2026-12-24 | P01-T09 | From an empty temporary directory using the absolute .venv interpreter path and `-B -I -c "from vectorforge.core import config,enums,exceptions,models,validator; from pathlib import Path; assert not list(Path.cwd().iterdir())"` | Imports passed and directory remained empty | Editable installation | fae06c9 + local |
+| EV-031 | 2026-12-24 | P01-T10 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_vector_representation.py` | 24 passed in 18.29s | tests/test_vector_representation.py | 43c9485 + local |
+| EV-032 | 2026-12-24 | P01-T10 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_core.py` | 789 passed in 7.39s | tests/test_core.py | 43c9485 + local |
+| EV-033 | 2026-12-24 | P01-T10 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 813 passed in 26.69s | tests/ | 43c9485 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -422,6 +426,28 @@ Windows, Python 3.13.7, NumPy 2.5.5, pytest 9.2.0. The original 757 cases passed
 No production defect surfaced. This run verifies requirements on the current editable installation. A fresh install, other interpreter and OS combinations, and line or branch coverage were not evaluated. The representation experiment and phase review remain pending.
 
 ## 9. Benchmark evidence register
+
+### REP-001 Vector representation experiment, 24 December 2026
+
+[Raw results and plots](benchmarks/results/vector_representation/20261224T150109678070Z/) · [Analysis and decision](docs/decisions/vector_representation.md)
+
+Ran the default matrix after a 100 and 1,000 row smoke experiment. Windows 11, i5-1334U, Python 3.13.7, NumPy 2.5.5, psutil 7.2.2 and Matplotlib 3.11.2. Reproduce with the benchmark extra in .venv. The same temporary Matplotlib cache was used for EV-031 to EV-033.
+
+```powershell
+$env:MPLCONFIGDIR = Join-Path $env:TEMP 'vf-mpl-cache'
+.\.venv\Scripts\python.exe -B -m benchmarks.vector_representation
+```
+
+Three sizes (1K, 10K, 100K), 128 dimensions, three representations. Five fresh memory trials and ten timed repetitions after two warm-ups per workload. Checked all 126 summary medians against 630 timing samples, 45 memory records and nine precision rows. Verified script digest and eight PNGs.
+
+| 100K medians | Logical MiB | RSS delta MiB | Creation ms | Native sequential ms | Native random ms |
+|---|---:|---:|---:|---:|---:|
+| Python list | 396.73 | 497.90 | 831.59 | 362.82 | 554.99 |
+| Float64 | 97.66 | 97.66 | 106.32 | 27.84 | 178.46 |
+| Float32 | 48.83 | 48.84 | 61.00 | 44.64 | 128.11 |
+
+Retain Float32 for compact embeddings. Relative reconstruction error at 100K was 2.536 × 10⁻⁸. Lists and Float64 preserved the source. Float64 had the faster median native sequential scan at 100K, with high variability (68% CV). Timings share one worker per size and kind. Warm synthetic data on one machine cannot establish search quality or universal speed rankings. Sampled peaks may miss short allocations.
+
 
 ### VAL-002 Query and batch validation, 24 December 2026
 
@@ -590,6 +616,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-007 | 2026-12-24 | P01-T07 on main at 234bef9 | T06 accepted. Implemented validate_record and validate_metadata. Extended the existing validator export assertion. T07 TESTED pending review. | vectorforge/core/validator.py, tests/test_core.py, PROGRESS.md. EV-019 to EV-022, VAL-001. No new commit. |
 | SES-008 | 2026-12-24 | P01-T08 on main at 8889519 | T07 accepted. Implemented validate_query and validate_batch. Fixed a test that cleared a list shared across metric cases before final runs. T08 TESTED pending review. | vectorforge/core/validator.py, tests/test_core.py, PROGRESS.md. EV-023 to EV-026, VAL-002. No new commit. |
 | SES-009 | 2026-12-24 | P01-T09 on main at fae06c9 | T08 accepted. Verified all 15 scenarios and added integration, rounding, ownership and failure recovery checks. T09 TESTED pending review. | tests/test_core.py, PROGRESS.md. EV-027 to EV-030. No new commit. |
+| SES-010 | 2026-12-24 | P01-T10 on main at 43c9485 | T09 accepted. Completed REP-001. T10 TESTED pending review. | benchmarks/, docs/decisions/vector_representation.md, tests/test_vector_representation.py, pyproject.toml, PROGRESS.md. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -614,9 +641,9 @@ Student review:
 ### Current handoff
 
 - Current phase: P01.
-- Review P01-T09 using EV-027 to EV-030. The phase gate remains open.
+- Review P01-T10 using REP-001 and EV-031 to EV-033. The phase gate remains open.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- P01-T10 remains unstarted and requires approval.
+- P01-T11 remains unstarted and requires approval.
 - No storage, index, search execution or benchmark work was performed.
 
 ## 13. Final submission readiness
