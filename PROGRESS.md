@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 24 December 2026 (SES-011)
+**Last updated:** 25 December 2026 (SES-012)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-011 started with a clean main at 835f8e3.
+**Repository inspection:** SES-012 started on clean main at f3f33d2, aligned with the local origin/main tracking ref.
 
 > Phase 1 is technically complete. The [completion report](docs/phase_1_completion.md) includes a future student assessment checklist. No assessment was conducted.
 
@@ -20,12 +20,12 @@
 | Verified completed tasks | 11/114 (9.65%) |
 | Verified core/baseline tasks completed | 11/94 (11.70%) |
 | Verified completed phases | 1/13 (P01 technical gate passed) |
-| Implementation tests executed | 813 passed, 0 failed, 0 skipped in .venv with warnings treated as errors (EV-035) |
+| Implementation tests executed | 860 passed, 0 failed, 0 skipped with warnings treated as errors (EV-039) |
 | Benchmarks executed | VAL-001, VAL-002 and REP-001. Engine benchmarks pending. |
-| Latest Git commit | 835f8e3 (P01-T10). P01-T11 documentation is local. |
-| Current phase | P01 technically complete. P02 has not started. |
-| Next proposed tasks | P02-T01 — Binary File Manager |
-| Implementation approval | Through P01-T11 only |
+| Latest Git commit | f3f33d2 (P01-T11). P02-T01 is local. |
+| Current phase | P02 — Binary Storage Foundation |
+| Next proposed tasks | Review P02-T01, then P02-T02 — File Header Codec |
+| Implementation approval | Through P02-T01 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -66,7 +66,7 @@ All four documents verified at the repository root in SES-002.
 | Phase | Scope | Tasks | Core / stretch | DONE | Status |
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
-| P02 | Binary Storage Foundation | 5 | 5 / 0 | 0 | NOT_STARTED |
+| P02 | Binary Storage Foundation | 5 | 5 / 0 | 0 | IN_PROGRESS (1 TESTED, pending review) |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
@@ -109,7 +109,7 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
-| P02-T01 | Binary File Manager (storage/binary_file.py) | Core | NOT_STARTED | — |
+| P02-T01 | Binary File Manager (storage/binary_file.py) | Core | TESTED | EV-037 to EV-039, DEC-017. Awaiting review. |
 | P02-T02 | storage/file_header.py | Core | NOT_STARTED | — |
 | P02-T03 | storage/record_codec.py | Core | NOT_STARTED | — |
 | P02-T04 | Binary corruption tests | Core | NOT_STARTED | — |
@@ -392,6 +392,9 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-034 | 2026-12-24 | P01-T11 | Review run with the EV-035 command. Recalculated REP-001 medians from CSV and compared the benchmark script SHA-256 with its manifest. | 813 passed in 33.27s. Script digest and 126/126 medians matched. | tests/, benchmarks/results/ | 835f8e3 |
 | EV-035 | 2026-12-24 | P01-T11 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` with MPLCONFIGDIR set as in REP-001 | Final regression, 813 passed in 32.92s with no failures or skips | tests/ | 835f8e3 |
 | EV-036 | 2026-12-24 | P01-T11 | Executed the README Python block with `.\.venv\Scripts\python.exe -B` and asserted dtype and K | Printed `float32 Each vector represents one paragraph. 3` | README.md | 835f8e3 + local docs |
+| EV-037 | 2026-12-25 | P02-T01 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_binary_file.py` | 47 passed in 1.36s | tests/test_binary_file.py | f3f33d2 + local |
+| EV-038 | 2026-12-25 | P01 regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_core.py tests/test_vector_representation.py` | 813 passed in 28.99s | Phase 1 suites | f3f33d2 + local |
+| EV-039 | 2026-12-25 | Full suite | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 860 passed in 21.69s | tests/ | f3f33d2 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -427,6 +430,18 @@ Windows, Python 3.13.7, NumPy 2.5.5, pytest 9.2.0. The original 757 cases passed
 | P01-UT15 | `test_record_array_ownership`, `test_phase1_rounding` |
 
 No production defect surfaced. This run verifies requirements on the current editable installation. A fresh install, other interpreter and OS combinations, and line or branch coverage were not evaluated. The representation experiment and phase review remain pending.
+
+### P02-T01 file access contract
+
+[BinaryFile](vectorforge/storage/binary_file.py) owns an unbuffered standard-library FileIO handle. Use a context manager with `BinaryFile.create(path)` for exclusive creation or `BinaryFile.open(path, writable=True)` for an existing file. Opening defaults to read-only and never truncates. Callers supply regular file paths and existing parents. No collection schema, layout or index dependencies.
+
+- `size()` uses descriptor metadata. `read_exact(offset, size)` permits empty reads through EOF and raises CorruptStorageError for unavailable required bytes. An ordinary OS failure raises StorageError with its cause. Bad inputs raise ValidationError. Offsets, lengths and range ends must fit nonnegative signed 64-bit positions. Booleans are rejected.
+- `write_all(offset, data)` accepts bytes, bytearray and C-contiguous memoryviews. Writes may extend from EOF or earlier. Gaps require explicit `truncate(size)`. `append(data)` returns the prior EOF, including for empty writes. Only writable handles allow writes, resizing and synchronization.
+- Retry interrupted transfers and advance only by bytes actually transferred. Zero progress fails. Writes use views over the caller's buffer. Reads bound each request to 8 MiB and materialize the requested result. `close()` is idempotent after success. An interrupted close is surfaced without blindly retrying a potentially reused descriptor.
+- `flush()` flushes the stream. `flush_and_sync()` also calls os.fsync. Closing does not request synchronization. Windows uses the file descriptor commit operation and Linux uses fsync. Both depend on filesystem and device guarantees. No directory sync, atomic publication or crash recovery is provided. Windows tests included a real file synchronization. Linux and power-loss behavior are unverified.
+- The owner must serialize access. Seek plus transfer and size plus append are not atomic. An I/O error may leave a written prefix. Extension behavior and maximum usable offsets depend on the filesystem. No public insertion or durability guarantee follows from these primitives.
+
+EV-037–039 used Windows, the repository .venv and `$env:MPLCONFIGDIR = Join-Path $env:TEMP 'vf-mpl-cache'`. The initial 45 focused cases passed in 1.75s. After refining read buffering and adding partial-failure and interrupted-close cases, all 47 passed. Tests use temporary files and injected short transfers and OS failures. The combined suite includes both focused runs.
 
 ## 9. Benchmark evidence register
 
@@ -577,6 +592,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-014 | Schema validation (DESIGN §§4, 5, 15) | Preserve UUIDs including nil and exact case. Reject traversal components, separators, controls and surrounding whitespace in names. Require native integer dimensions 1 through 2^32−1, Float32 and metric enums, model identity for revisions and integer version 1. Return a frozen copy with a canonical UTC timestamp. Report the first failure via ValidationError. | P01-T06, EV-016 | Approved in SES-006 |
 | DEC-015 | Record validation (DESIGN §§4.4, 5.4, 15) | Validate raw types before conversion. Preserve unnormalized Float32 values and test cosine squared norm in Float64. Count strict compact UTF-8 JSON bytes during traversal. VectorRecord owns the final copies. Standalone metadata validation returns a deep copy. | P01-T07, EV-020 | Approved in SES-007 |
 | DEC-016 | Query and batch validation | Share embedding and record checks. Require positive native integers for K and probes and strict boolean flags. Reject well-formed filters as unsupported. Check all local records and duplicate IDs before active-ID lookup by set or callback. Return ordered independent copies only on full success. | P01-T08, EV-023 to EV-026 | Approved in SES-008 |
+| DEC-017 | BinaryFile (DESIGN §5.7) | Exclusive creation, nontruncating open, explicit positional access and resizing, distinct unexpected EOF and OS errors, explicit synchronization. Caller serializes mutations. | P02-T01, EV-037 | SES-012 |
 
 ### New decision template
 
@@ -622,6 +638,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-009 | 2026-12-24 | P01-T09 on main at fae06c9 | T08 accepted. Verified all 15 scenarios and added integration, rounding, ownership and failure recovery checks. T09 TESTED pending review. | tests/test_core.py, PROGRESS.md. EV-027 to EV-030. No new commit. |
 | SES-010 | 2026-12-24 | P01-T10 on main at 43c9485 | T09 accepted. Completed REP-001. T10 TESTED pending review. | benchmarks/, docs/decisions/vector_representation.md, tests/test_vector_representation.py, pyproject.toml, PROGRESS.md. No new commit. |
 | SES-011 | 2026-12-24 | P01-T11 on main at 835f8e3 | User authorized technical closure independently of future student assessment. All 11 technical tasks complete. No P02 implementation. | README.md, docs/phase_1_completion.md, PROGRESS.md. EV-034 to EV-036. No new commit. |
+| SES-012 | 2026-12-25 | P02-T01 on main at f3f33d2 | Implemented and tested BinaryFile. No header or later phase work. | vectorforge/storage/__init__.py, vectorforge/storage/binary_file.py, tests/test_binary_file.py, PROGRESS.md. EV-037 to EV-039. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -645,10 +662,10 @@ Student review:
 
 ### Current handoff
 
-- P01 technical gate passed. P02-T01 — Binary File Manager is next and remains unstarted.
+- P02-T01 is TESTED pending review. Next is P02-T02, still unstarted. The phase gate remains open.
 - Use the [completion report](docs/phase_1_completion.md) for interfaces, review evidence, limitations and future student assessment.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 813 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 860 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001 covers synthetic representation measurements on Windows. Python 3.12, other platforms, search performance and durability remain unverified.
 
 ## 13. Final submission readiness
