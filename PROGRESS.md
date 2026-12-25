@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 25 December 2026 (SES-015)
+**Last updated:** 25 December 2026 (SES-016)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-015 started on clean main at 5718cb5.
+**Repository inspection:** SES-016 started on clean main at 6d39a00.
 
 > Phase 1 is technically complete. The [completion report](docs/phase_1_completion.md) includes a future student assessment checklist. No assessment was conducted.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 14/114 (12.28%) |
-| Verified core/baseline tasks completed | 14/94 (14.89%) |
+| Verified completed tasks | 15/114 (13.16%) |
+| Verified core/baseline tasks completed | 15/94 (15.96%) |
 | Verified completed phases | 1/13 (P01 technical gate passed) |
-| Implementation tests executed | 1,299 passed, 0 failed, 0 skipped with warnings treated as errors (EV-045) |
-| Benchmarks executed | VAL-001, VAL-002 and REP-001. Engine benchmarks pending. |
-| Latest Git commit | 5718cb5 (P02-T03). P02-T04 is local. |
+| Implementation tests executed | 1,317 passed, 0 failed, 0 skipped with warnings treated as errors (EV-047) |
+| Benchmarks executed | VAL-001, VAL-002, REP-001 and IO-001. Engine benchmarks pending. |
+| Latest Git commit | 6d39a00 (P02-T04). P02-T05 is local. |
 | Current phase | P02 — Binary Storage Foundation |
-| Next proposed tasks | Review P02-T04, then P02-T05 — I/O Microbenchmark |
-| Implementation approval | Through P02-T04 only |
+| Next proposed tasks | Review P02-T05 and sign off Phase 2 |
+| Implementation approval | Through P02-T05 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -66,7 +66,7 @@ All four documents verified at the repository root in SES-002.
 | Phase | Scope | Tasks | Core / stretch | DONE | Status |
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
-| P02 | Binary Storage Foundation | 5 | 5 / 0 | 3 | IN_PROGRESS (60% DONE, 1 TESTED) |
+| P02 | Binary Storage Foundation | 5 | 5 / 0 | 4 | IN_PROGRESS (80% DONE, 1 TESTED) |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
@@ -105,15 +105,15 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 
 ### P02 — Binary Storage Foundation
 
-**Phase gate:** Golden binary fixtures, exact header and entry sizes, safe I/O. **Gate status:** Not verified.
+**Phase gate:** Technical evidence complete for exact 64-byte layouts, independent golden fixtures, malformed input rejection and I/O error propagation (EV-037–045). IO-001 and EV-046–047 complete the planned microbenchmark. Final review pending.
 
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
 | P02-T01 | Binary File Manager (storage/binary_file.py) | Core | DONE | EV-037 to EV-039, DEC-017. Completion confirmed at 90c706a. |
 | P02-T02 | storage/file_header.py | Core | DONE | EV-040 and EV-041, DEC-018. Completion confirmed at a3bbd9d. |
 | P02-T03 | storage/record_codec.py | Core | DONE | EV-042 and EV-043, DEC-019. Completion confirmed at 5718cb5. |
-| P02-T04 | Binary corruption tests | Core | TESTED | EV-044 and EV-045. Awaiting review. |
-| P02-T05 | I/O microbenchmark | Core | NOT_STARTED | — |
+| P02-T04 | Binary corruption tests | Core | DONE | EV-044 and EV-045. Completion confirmed at 6d39a00. |
+| P02-T05 | I/O microbenchmark | Core | TESTED | IO-001, EV-046 and EV-047. Implementation and execution complete, awaiting review. |
 
 ### P03 — Physical Storage Engine
 
@@ -401,6 +401,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-043 | 2026-12-25 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,182 passed in 30.20s | tests/ | a3bbd9d + local |
 | EV-044 | 2026-12-25 | P02-T04 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_binary_corruption.py` | 117 passed in 7.07s | tests/test_binary_corruption.py | 5718cb5 + local |
 | EV-045 | 2026-12-25 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,299 passed in 38.92s | tests/ | 5718cb5 + local |
+| EV-046 | 2026-12-25 | P02-T05 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_file_io_benchmark.py` | 18 passed in 18.92s | tests/test_file_io_benchmark.py | 6d39a00 + local |
+| EV-047 | 2026-12-25 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,317 passed in 47.06s | tests/ | 6d39a00 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -477,6 +479,22 @@ EV-037–039 used Windows, the repository .venv and `$env:MPLCONFIGDIR = Join-Pa
 - No implementation defect was reproduced. No production correction, format change or weakened test was needed. A single bit changing ID 42 to 43 passes structural checks. No checksums, independent ID reference, manifest validation, rollback, crash recovery or physical device fault testing are implied. Linux execution remains unverified.
 
 ## 9. Benchmark evidence register
+
+### IO-001 BinaryFile I/O experiment, 25 December 2026
+
+[Experimental analysis](docs/decisions/file_io.md) · [Run metadata and results](benchmarks/results/file_io/20261225T095957779664Z/) · [Script](benchmarks/file_io.py)
+
+```powershell
+$env:MPLCONFIGDIR = Join-Path $env:TEMP 'vf-mpl-cache'
+.\.venv\Scripts\python.exe -B -m benchmarks.file_io
+```
+
+Used the same Matplotlib cache setting for EV-046–047. After a 101-record smoke run, measured 1K, 10K and 100K records of 64, 512 and 1,536 bytes with seed 42. Batches of 1, 100, 1,000 and 4,096 where applicable. Warm-up per width followed by three measured passes per case on Windows 11 NTFS. All 468 passes verified exact data. Independently checked transfer counts, sync counts, byte totals, 156 summary medians, script digest and five chart files. Timed logical bytes totaled 13,330,944,000.
+
+At 100K × 64 bytes, median sequential read time fell from 8,075.19 ms individually to 10.68 ms with batches of 4,096. At 100K × 512 bytes and 100-record append batches, median times were 1,690.25 ms with fsync every 100 records, 364.34 ms every 1,000 and 215.16 ms at the end. Each policy has a different synchronization boundary. Flush alone provides no durable barrier.
+
+Start with 1,000-row contiguous transfers and evaluate 4,096 for long runs and 100 for wider reads. Keep synchronization tied to the required commit boundary. OS caching, high timing variability and one host limit generalization. RSS includes the harness. No cold-device, transactional or power-loss measurements. No Phase 3 implementation.
+
 
 ### REP-001 Vector representation experiment, 24 December 2026
 
@@ -677,6 +695,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-013 | 2026-12-25 | P02-T02 on main at 90c706a | T01 confirmed complete. Implemented and tested the exact v1 file header. T03 remains unstarted. | vectorforge/storage/file_header.py, tests/test_file_header.py, PROGRESS.md. EV-040 and EV-041. No new commit. |
 | SES-014 | 2026-12-25 | P02-T03 on main at a3bbd9d | T02 confirmed complete. Implemented and tested the directory entry codec. T04 remains unstarted. | vectorforge/storage/record_codec.py, tests/test_record_codec.py, PROGRESS.md. EV-042 and EV-043. No new commit. |
 | SES-015 | 2026-12-25 | P02-T04 on main at 5718cb5 | T03 confirmed complete. Added corruption and failure integration coverage. T05 remains unstarted. | tests/test_binary_corruption.py, PROGRESS.md. EV-044 and EV-045. No new commit. |
+| SES-016 | 2026-12-25 | P02-T05 on main at 6d39a00 | T04 confirmed complete. IO-001 measured and verified. Technical gate evidence complete, review pending. | benchmarks/file_io.py, benchmark results, tests/test_file_io_benchmark.py, docs/decisions/file_io.md, PROGRESS.md. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -700,10 +719,10 @@ Student review:
 
 ### Current handoff
 
-- P02-T04 is TESTED pending review. P02-T05 remains unstarted. The phase gate remains open.
+- P02-T05 is TESTED pending final Phase 2 review. Phase 3 has not started.
 - Use the [completion report](docs/phase_1_completion.md) for interfaces, review evidence, limitations and future student assessment.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,299 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,317 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001 covers synthetic representation measurements on Windows. Python 3.12, other platforms, search performance and durability remain unverified.
 
 ## 13. Final submission readiness

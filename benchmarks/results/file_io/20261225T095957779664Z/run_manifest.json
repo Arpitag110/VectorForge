@@ -1,0 +1,92 @@
+{
+  "started": "2026-12-25T09:59:57.779664+00:00",
+  "status": "complete",
+  "seed": 42,
+  "sizes": [
+    1000,
+    10000,
+    100000
+  ],
+  "widths": [
+    64,
+    512,
+    1536
+  ],
+  "batches": [
+    1,
+    100,
+    1000,
+    4096
+  ],
+  "repeats": 3,
+  "args": [],
+  "warmup": "one untimed pass per 100-row case, 100 records per width",
+  "source": "Random(seed + width).randbytes(n * width)",
+  "order": "Random(seed + n).shuffle(list(range(n)))",
+  "datasets": {
+    "1000x64": {
+      "sha256": "b946c7256a011094578686b54544b0eac8bec628825346dad8bf6382ee9169bf",
+      "permutation_sha256": "4814fff425d8ccd81dac0cf748e96028d2de20e4b6e5b5bf5377fce5fc3b7948"
+    },
+    "10000x64": {
+      "sha256": "dadbc9ac43652ea3c97b4cf9fb2766c13971eb6e47c3ccd95003e2b3ea6921a3",
+      "permutation_sha256": "27a961ec347d7885cb054d9661eecfd23fa0de4578789958571ff96015eff52a"
+    },
+    "100000x64": {
+      "sha256": "61c0313789cb12c81aa7b5a6808940b31e299f6a312a775b536bddc930914980",
+      "permutation_sha256": "735104dc0aa06d05afcfeaaeb966433c2dcff3eda69f91ae8f52367ad4521a8c"
+    },
+    "1000x512": {
+      "sha256": "c21b6c6a84d97dd167d930177ffbaaad7462ed397e47573b923a3afbf9c36e8f",
+      "permutation_sha256": "4814fff425d8ccd81dac0cf748e96028d2de20e4b6e5b5bf5377fce5fc3b7948"
+    },
+    "10000x512": {
+      "sha256": "e1634183e1412e2d5c890b0d8afac417b5478841a8ef63e888b9487a0d79ee37",
+      "permutation_sha256": "27a961ec347d7885cb054d9661eecfd23fa0de4578789958571ff96015eff52a"
+    },
+    "100000x512": {
+      "sha256": "f372c3cdbe3f1c0cc4945892710997f94a39361a8a27ff89b546f282c7233eea",
+      "permutation_sha256": "735104dc0aa06d05afcfeaaeb966433c2dcff3eda69f91ae8f52367ad4521a8c"
+    },
+    "1000x1536": {
+      "sha256": "40a7933b342bfd35a50f0c68e5366e80a4c9e665a7a773aaf4b14f225e9b652d",
+      "permutation_sha256": "4814fff425d8ccd81dac0cf748e96028d2de20e4b6e5b5bf5377fce5fc3b7948"
+    },
+    "10000x1536": {
+      "sha256": "2df406be66b7f91c299201332de2d3047fa5937d26263271e624b0d50efce4cd",
+      "permutation_sha256": "27a961ec347d7885cb054d9661eecfd23fa0de4578789958571ff96015eff52a"
+    },
+    "100000x1536": {
+      "sha256": "75b0799313e9d6dc293f0bdf9810ffdfa6eae7d881f3a5b6d2fe807d05386cba",
+      "permutation_sha256": "735104dc0aa06d05afcfeaaeb966433c2dcff3eda69f91ae8f52367ad4521a8c"
+    }
+  },
+  "python": "3.13.7 (tags/v3.13.7:bcee1c3, Aug 14 2025, 14:15:11) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-1334U",
+  "physical_cores": 10,
+  "logical_cpus": 12,
+  "ram_bytes": 16849256448,
+  "storage": {
+    "volume": "C:\\",
+    "filesystem": "NTFS",
+    "mount_options": "rw,fixed",
+    "free_bytes": 24524611584,
+    "cache": "OS-managed, no eviction or direct I/O; reads immediately after synced setup"
+  },
+  "versions": {
+    "numpy": "2.5.5",
+    "psutil": "7.2.2",
+    "matplotlib": "3.11.2"
+  },
+  "timer": {
+    "implementation": "QueryPerformanceCounter()",
+    "monotonic": true,
+    "adjustable": false,
+    "resolution": 1e-07
+  },
+  "commit": "6d39a002e3aee0b224f49cd01a1111a9d0ace1f6",
+  "script_sha256": "c1e82f14bbf4accc6757c06b85ab92576d83a587b2ab80f2d1ca021be939b3f4",
+  "finished": "2026-12-25T10:08:11.740333+00:00",
+  "samples": 468
+}
