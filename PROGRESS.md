@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 25 December 2026 (SES-012)
+**Last updated:** 25 December 2026 (SES-013)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-012 started on clean main at f3f33d2, aligned with the local origin/main tracking ref.
+**Repository inspection:** SES-013 started on clean main at 90c706a.
 
 > Phase 1 is technically complete. The [completion report](docs/phase_1_completion.md) includes a future student assessment checklist. No assessment was conducted.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 11/114 (9.65%) |
-| Verified core/baseline tasks completed | 11/94 (11.70%) |
+| Verified completed tasks | 12/114 (10.53%) |
+| Verified core/baseline tasks completed | 12/94 (12.77%) |
 | Verified completed phases | 1/13 (P01 technical gate passed) |
-| Implementation tests executed | 860 passed, 0 failed, 0 skipped with warnings treated as errors (EV-039) |
+| Implementation tests executed | 1,010 passed, 0 failed, 0 skipped with warnings treated as errors (EV-041) |
 | Benchmarks executed | VAL-001, VAL-002 and REP-001. Engine benchmarks pending. |
-| Latest Git commit | f3f33d2 (P01-T11). P02-T01 is local. |
+| Latest Git commit | 90c706a (P02-T01). P02-T02 is local. |
 | Current phase | P02 — Binary Storage Foundation |
-| Next proposed tasks | Review P02-T01, then P02-T02 — File Header Codec |
-| Implementation approval | Through P02-T01 only |
+| Next proposed tasks | Review P02-T02, then P02-T03 — Directory Record Codec |
+| Implementation approval | Through P02-T02 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -66,7 +66,7 @@ All four documents verified at the repository root in SES-002.
 | Phase | Scope | Tasks | Core / stretch | DONE | Status |
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
-| P02 | Binary Storage Foundation | 5 | 5 / 0 | 0 | IN_PROGRESS (1 TESTED, pending review) |
+| P02 | Binary Storage Foundation | 5 | 5 / 0 | 1 | IN_PROGRESS (20% DONE, 1 TESTED) |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
@@ -109,8 +109,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
-| P02-T01 | Binary File Manager (storage/binary_file.py) | Core | TESTED | EV-037 to EV-039, DEC-017. Awaiting review. |
-| P02-T02 | storage/file_header.py | Core | NOT_STARTED | — |
+| P02-T01 | Binary File Manager (storage/binary_file.py) | Core | DONE | EV-037 to EV-039, DEC-017. Completion confirmed at 90c706a. |
+| P02-T02 | storage/file_header.py | Core | TESTED | EV-040 and EV-041, DEC-018. Awaiting review. |
 | P02-T03 | storage/record_codec.py | Core | NOT_STARTED | — |
 | P02-T04 | Binary corruption tests | Core | NOT_STARTED | — |
 | P02-T05 | I/O microbenchmark | Core | NOT_STARTED | — |
@@ -395,6 +395,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-037 | 2026-12-25 | P02-T01 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_binary_file.py` | 47 passed in 1.36s | tests/test_binary_file.py | f3f33d2 + local |
 | EV-038 | 2026-12-25 | P01 regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_core.py tests/test_vector_representation.py` | 813 passed in 28.99s | Phase 1 suites | f3f33d2 + local |
 | EV-039 | 2026-12-25 | Full suite | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 860 passed in 21.69s | tests/ | f3f33d2 + local |
+| EV-040 | 2026-12-25 | P02-T02 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_file_header.py` | 150 passed in 1.47s | tests/test_file_header.py | 90c706a + local |
+| EV-041 | 2026-12-25 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,010 passed in 33.97s | tests/ | 90c706a + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -442,6 +444,15 @@ No production defect surfaced. This run verifies requirements on the current edi
 - The owner must serialize access. Seek plus transfer and size plus append are not atomic. An I/O error may leave a written prefix. Extension behavior and maximum usable offsets depend on the filesystem. No public insertion or durability guarantee follows from these primitives.
 
 EV-037–039 used Windows, the repository .venv and `$env:MPLCONFIGDIR = Join-Path $env:TEMP 'vf-mpl-cache'`. The initial 45 focused cases passed in 1.75s. After refining read buffering and adding partial-failure and interrupted-close cases, all 47 passed. Tests use temporary files and injected short transfers and OS failures. The combined suite includes both focused runs.
+
+### P02-T02 file header contract
+
+[FileHeaderCodec](vectorforge/storage/file_header.py) uses the exact v1 layout in DESIGN.md §5.2. FileHeader is frozen. FileKind fixes the element width. Dimensions are positive uint32 for vectors and centroids and zero otherwise. Generation accepts the full uint64 range because §5.2 reserves no value. The codec uses canonical UUID bytes and little-endian integers. Counts and lengths stay outside the header.
+
+- encode and decode operate on one 64-byte prefix. Invalid caller fields raise ValidationError. Wrong versions raise UnsupportedFormatError. Malformed bytes and identity mismatches raise CorruptStorageError.
+- read uses BinaryFile.read_exact at byte zero and validates kind, dimensions, generation and collection UUID against a trusted FileHeader. write_new requires an empty file and never rewrites an existing prefix. The caller owns synchronization, exclusive access and closure. Direct raw writes cannot be prevented by the codec.
+- EV-040 and EV-041 ran on Windows with the REP-001 Matplotlib cache setting. Literal hex fixtures cover all seven kinds independently of struct. Tests include every truncated prefix length, nonzero reserved bytes, field boundaries, identity failures, and a temporary file with trailing body bytes.
+- No checksums, body length validation, generation selection or manifest handling. Structurally valid changes can evade detection without independent expected identity. Linux execution remains unverified.
 
 ## 9. Benchmark evidence register
 
@@ -593,6 +604,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-015 | Record validation (DESIGN §§4.4, 5.4, 15) | Validate raw types before conversion. Preserve unnormalized Float32 values and test cosine squared norm in Float64. Count strict compact UTF-8 JSON bytes during traversal. VectorRecord owns the final copies. Standalone metadata validation returns a deep copy. | P01-T07, EV-020 | Approved in SES-007 |
 | DEC-016 | Query and batch validation | Share embedding and record checks. Require positive native integers for K and probes and strict boolean flags. Reject well-formed filters as unsupported. Check all local records and duplicate IDs before active-ID lookup by set or callback. Return ordered independent copies only on full success. | P01-T08, EV-023 to EV-026 | Approved in SES-008 |
 | DEC-017 | BinaryFile (DESIGN §5.7) | Exclusive creation, nontruncating open, explicit positional access and resizing, distinct unexpected EOF and OS errors, explicit synchronization. Caller serializes mutations. | P02-T01, EV-037 | SES-012 |
+| DEC-018 | FileHeaderCodec (DESIGN §§5.2, 5.7) | Fixed v1 fields and kind-specific widths. Separate structural decoding from external identity checks. Initialize only empty files. | P02-T02, EV-040 and EV-041 | SES-013 |
 
 ### New decision template
 
@@ -639,6 +651,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-010 | 2026-12-24 | P01-T10 on main at 43c9485 | T09 accepted. Completed REP-001. T10 TESTED pending review. | benchmarks/, docs/decisions/vector_representation.md, tests/test_vector_representation.py, pyproject.toml, PROGRESS.md. No new commit. |
 | SES-011 | 2026-12-24 | P01-T11 on main at 835f8e3 | User authorized technical closure independently of future student assessment. All 11 technical tasks complete. No P02 implementation. | README.md, docs/phase_1_completion.md, PROGRESS.md. EV-034 to EV-036. No new commit. |
 | SES-012 | 2026-12-25 | P02-T01 on main at f3f33d2 | Implemented and tested BinaryFile. No header or later phase work. | vectorforge/storage/__init__.py, vectorforge/storage/binary_file.py, tests/test_binary_file.py, PROGRESS.md. EV-037 to EV-039. No new commit. |
+| SES-013 | 2026-12-25 | P02-T02 on main at 90c706a | T01 confirmed complete. Implemented and tested the exact v1 file header. T03 remains unstarted. | vectorforge/storage/file_header.py, tests/test_file_header.py, PROGRESS.md. EV-040 and EV-041. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -662,10 +675,10 @@ Student review:
 
 ### Current handoff
 
-- P02-T01 is TESTED pending review. Next is P02-T02, still unstarted. The phase gate remains open.
+- P02-T02 is TESTED pending review. P02-T03 remains unstarted. The phase gate remains open.
 - Use the [completion report](docs/phase_1_completion.md) for interfaces, review evidence, limitations and future student assessment.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 860 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,010 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001 covers synthetic representation measurements on Windows. Python 3.12, other platforms, search performance and durability remain unverified.
 
 ## 13. Final submission readiness
