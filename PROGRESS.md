@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 26 December 2026 (SES-025)
+**Last updated:** 26 December 2026 (SES-026)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-025 started on clean main at 42ad83c.
+**Repository inspection:** SES-026 started on clean main at c9ba157.
 
 > [Phase 1](docs/phase_1_completion.md) and [Phase 2](docs/phase_2_completion.md) are technically complete. Student assessment remains separate.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 23/114 (20.18%) |
-| Verified core/baseline tasks completed | 23/94 (24.47%) |
+| Verified completed tasks | 24/114 (21.05%) |
+| Verified core/baseline tasks completed | 24/94 (25.53%) |
 | Verified completed phases | 2/13 (15.38%, P01 and P02 technical gates passed) |
-| Implementation tests executed | 1,717 passed, 0 failed, 0 skipped with warnings treated as errors (EV-066) |
-| Benchmarks executed | VAL-001, VAL-002, REP-001 and IO-001. Engine benchmarks pending. |
-| Latest Git commit | 42ad83c (P03-T07). P03-T08 is local. |
+| Implementation tests executed | 1,722 passed, 0 failed, 0 skipped with warnings treated as errors (EV-068) |
+| Benchmarks executed | VAL-001, VAL-002, REP-001, IO-001 and STO-001. Search benchmarks pending. |
+| Latest Git commit | c9ba157 (P03-T08). P03-T09 is local. |
 | Current phase | P03 — Physical Storage Engine |
-| Next proposed tasks | Review P03-T08, then P03-T09 — Storage benchmark |
-| Implementation approval | Through P03-T08 only |
+| Next proposed tasks | Review P03-T09 and Phase 3 completion evidence. Phase 4 requires separate approval. |
+| Implementation approval | Through P03-T09 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -67,7 +67,7 @@ All four documents verified at the repository root in SES-002.
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
-| P03 | Physical Storage Engine | 9 | 9 / 0 | 7 | IN_PROGRESS (77.78% DONE, 1 TESTED) |
+| P03 | Physical Storage Engine | 9 | 9 / 0 | 8 | IN_PROGRESS (88.89% DONE, 1 TESTED) |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
@@ -128,8 +128,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 | P03-T05 | storage/record_directory.py | Core | DONE | EV-059, EV-060, DEC-024. Completion confirmed at 5650b05. |
 | P03-T06 | memory/memory_mapper.py | Core | DONE | EV-061, EV-062, DEC-025. Completion confirmed at 51c41e9. |
 | P03-T07 | memory/block_reader.py | Core | DONE | EV-063, EV-064, DEC-026. Completion confirmed at 42ad83c. |
-| P03-T08 | Storage integration fixtures | Core | TESTED | EV-065, EV-066, DEC-027. Awaiting review. |
-| P03-T09 | Storage benchmark | Core | NOT_STARTED | — |
+| P03-T08 | Storage integration fixtures | Core | DONE | EV-065, EV-066, DEC-027. Completion confirmed at c9ba157. |
+| P03-T09 | Storage benchmark | Core | TESTED | STO-001, EV-067–068, DEC-028. Awaiting review. |
 
 ### P04 — Database and Collection Management
 
@@ -422,6 +422,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-064 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,691 passed in 27.26s | tests/ | 51c41e9 + local |
 | EV-065 | 2026-12-26 | P03-T08 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_storage_integration.py --tb=short` | 26 passed in 7.93s | tests/test_storage_integration.py | 42ad83c + local |
 | EV-066 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,717 passed in 35.33s | tests/ | 42ad83c + local |
+| EV-067 | 2026-12-26 | P03-T09 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_storage_benchmark.py --tb=short` | 5 passed in 5.16s | tests/test_storage_benchmark.py | c9ba157 + local |
+| EV-068 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,722 passed in 54.32s | tests/ | c9ba157 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -711,6 +713,17 @@ for d in (128,384):
 
 For every run record machine and OS, Python/NumPy/BLAS, thread count, dataset/query seeds, metric, K, nlist, nprobe, cache conditions, inclusion flags, fallback counts, timing boundaries and units. Compare same queries against optimized exact search; label empirical limitations. No guessed performance metrics.
 
+### STO-001 Physical storage benchmark, 26 December 2026
+
+[Method, reproduction commands and analysis](docs/storage_benchmark.md) · [Evidence](benchmarks/results/storage/)
+
+- Executed benchmarks.storage, benchmarks.storage_memory and benchmarks.storage_report with .venv on Windows 11, NTFS, i5-1334U, Python 3.13.7 and NumPy 2.5.5. Used the IO-001 Matplotlib cache setting for plots and EV-067–068. Seed 42, 1k/10k/100k × 128D/384D, three trials, 54 verified four-file writes, 846 trial rows, 282 summaries and 18 paired clean-process memory observations. Main elapsed 665.58 s.
+- 100k synced write median seconds for individual / 256 / 4,096 were 61.708 / 7.970 / 6.941 (128D) and 69.461 / 8.273 / 7.760 (384D). One final sync per file. Start at 4,096 for bulk loading. Metadata dominated bulk time. Complete random record median latency was 216.25 / 267.25 µs.
+- At 100k, four files totaled 96,105,505 / 198,505,505 bytes. Directory reconstruction took 1.586 / 1.700 s and retained about 32.08 MB traced at either width. Mapping initialization took 1.76 / 2.33 ms. Clean-worker scan RSS sampled peaks were 126.31 / 230.57 MB. Reuse validated snapshots while respecting lifecycle and memory constraints.
+- With 100k rows, 4,096-row sequential scans delivered 372k / 197k vectors per second. Try 256 for 384D scans, 1,024 / 256 for scattered candidates. These are storage-only starting points. Mapped reads did not consistently win. See trial data for mean, median, P95 and throughput.
+- Warm OS cache, local Windows host, synthetic dense inputs, limited repetitions, no million-row run, no actual search or clustering. Explicit fixture boundaries provide no atomic publication or recovery. No production changes.
+- Gate evidence covers four-file association, byte offsets, multibyte text and nonsequential IDs (EV-065), empty and large block access (EV-063/065), layout and performance evidence (EV-065, STO-001). No missing mandatory technical scenario identified. P03-T09 and phase sign-off remain subject to review. No Phase 4 work started.
+
 ## 10. Architecture decisions and deviations
 
 The following are baseline design decisions inherited from DESIGN.md, not claims of tested optimality. Review them during the relevant implementation phase. New or changed decisions require student approval and an explicit reference to the affected design/plan section.
@@ -744,6 +757,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-025 | MemoryMapper (DESIGN §§5.3, 7) | Map the validated read-only stream and copy requested rows in bounded transfers. Release mapping before the file. | P03-T06, EV-061–062 | SES-023 |
 | DEC-026 | BlockReader (DESIGN §§5.7, 7) | Resolve visible owners incrementally, preserve candidate occurrences and invalidate borrowed readers on session changes. | P03-T07, EV-063–064 | SES-024 |
 | DEC-027 | Storage integration fixtures | Use explicit test-controlled boundaries and independent expected file bytes. Keep orchestration exclusively in tests. | P03-T08, EV-065–066 | SES-025 |
+| DEC-028 | Storage benchmarking | Rotate equivalent write conditions and separate clean-process RSS, tracing and timing. Recommendations leave engine defaults unchanged. | P03-T09, STO-001 | SES-026 |
 
 ### New decision template
 
@@ -803,6 +817,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-023 | 2026-12-26 | P03-T06 on main at 5650b05 | T05 confirmed complete. Implemented and tested MemoryMapper only. | memory package, storage stream accessors, tests/test_memory_mapper.py, PROGRESS.md. EV-061–062. No new commit. |
 | SES-024 | 2026-12-26 | P03-T07 on main at 51c41e9 | T06 confirmed complete. Implemented and tested BlockReader only. | block_reader.py, memory_mapper.py, record_directory.py, tests/test_block_reader.py, PROGRESS.md. EV-063–064. No new commit. |
 | SES-025 | 2026-12-26 | P03-T08 on main at 42ad83c | T07 confirmed complete. Added and ran storage integration tests only. | tests/test_storage_integration.py, PROGRESS.md. EV-065–066. No new commit. |
+| SES-026 | 2026-12-26 | P03-T09 on main at c9ba157 | T08 confirmed complete. Executed and analyzed storage benchmark only. | benchmarks/storage*.py, benchmarks/results/storage/, docs/storage_benchmark.md, tests/test_storage_benchmark.py, PROGRESS.md. STO-001, EV-067–068. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -826,10 +841,10 @@ Student review:
 
 ### Current handoff
 
-- P03-T08 is TESTED pending review. P03-T09 remains unstarted.
+- P03-T09 is TESTED pending review. Phase 4 is unstarted.
 - See the [Phase 2 review](docs/phase_2_completion.md) for storage contracts and IO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,717 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,722 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001 and IO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness

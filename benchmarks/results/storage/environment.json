@@ -1,0 +1,135 @@
+{
+  "status": "complete",
+  "started": "2026-12-26T13:29:25.627596+00:00",
+  "seed": 42,
+  "sizes": [
+    1000,
+    10000,
+    100000
+  ],
+  "dimensions": [
+    128,
+    384
+  ],
+  "repeats": 3,
+  "batches": [
+    1,
+    256,
+    4096
+  ],
+  "blocks": [
+    256,
+    1024,
+    4096,
+    8192,
+    16384
+  ],
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.7 (tags/v3.13.7:bcee1c3, Aug 14 2025, 14:15:11) [MSC v.1944 64 bit (AMD64)]",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-1334U",
+  "cores": 10,
+  "logical_cpus": 12,
+  "ram": 16849256448,
+  "storage": {
+    "volume": "C:\\",
+    "filesystem": "NTFS",
+    "mount_options": "rw,fixed",
+    "free_bytes": 22694076416,
+    "cache": "OS-managed, no eviction or direct I/O; reads immediately after synced setup"
+  },
+  "datasets": {
+    "1000x128": {
+      "file_bytes": {
+        "vectors.vf": 512064,
+        "payloads.vf": 313995,
+        "metadata.vf": 67008,
+        "directory.vf": 64064
+      },
+      "body_sha256": [
+        "d205a39e757e4e0f7db332e0a882d1fd17da631028d902c1c1d4a3a4ec3aec03",
+        "8fb654fc2f1169a32ebfa9c04a7e128239786b4560128c7095c42cd0ecdd7e87",
+        "a6885b4290c5e3127d43b2c72b396c7d720dbd12b8d468dea0520163ad1dd44d",
+        "b70cedd463417ae606527a0d8ae3d969f6fa5fe966c7ba332f97df7edb301225"
+      ]
+    },
+    "10000x128": {
+      "file_bytes": {
+        "vectors.vf": 5120064,
+        "payloads.vf": 3150806,
+        "metadata.vf": 679508,
+        "directory.vf": 640064
+      },
+      "body_sha256": [
+        "a323bbb7175d734739cd670d967c18beb147c1bf4caa1a9138d9f77727828d50",
+        "8c4780788f2d87380ac1732328db8f03d42bafc0edeb5b92c2fb68cff73623bb",
+        "be48446a1ba67204c8aaeaea91dd404ac08abe397eb5db40941ca085812feda6",
+        "aea80630cefc68c3d9478939266a995d3b33ecf3f353f67d7ba73df162e2d6a5"
+      ]
+    },
+    "100000x128": {
+      "file_bytes": {
+        "vectors.vf": 51200064,
+        "payloads.vf": 31610869,
+        "metadata.vf": 6894508,
+        "directory.vf": 6400064
+      },
+      "body_sha256": [
+        "1ffa54570f58f10c70f60a09557e85d2904e231741186ece9b9eec0910654657",
+        "e4817d1f5082f69ef32bdeafca6530f411fabbffa56975b6e0d0758ce3fd258d",
+        "ecc85ce9db5c838d53f1471c757b1c45ab311c7b13921cde4557568692ab017b",
+        "91859df7bdda4fe182259d96330b2183eed0de6f3fdb4a5500771335a91c9248"
+      ]
+    },
+    "1000x384": {
+      "file_bytes": {
+        "vectors.vf": 1536064,
+        "payloads.vf": 313995,
+        "metadata.vf": 67008,
+        "directory.vf": 64064
+      },
+      "body_sha256": [
+        "e76bee63aff441c4fe214948e7e955d377a0ce89fc0667614c7a8877e48dff96",
+        "8fb654fc2f1169a32ebfa9c04a7e128239786b4560128c7095c42cd0ecdd7e87",
+        "a6885b4290c5e3127d43b2c72b396c7d720dbd12b8d468dea0520163ad1dd44d",
+        "b70cedd463417ae606527a0d8ae3d969f6fa5fe966c7ba332f97df7edb301225"
+      ]
+    },
+    "10000x384": {
+      "file_bytes": {
+        "vectors.vf": 15360064,
+        "payloads.vf": 3150806,
+        "metadata.vf": 679508,
+        "directory.vf": 640064
+      },
+      "body_sha256": [
+        "95f8ee424c92b28b0cbe739b68b7d16a332180a6300c50c1d7814eec21eee210",
+        "8c4780788f2d87380ac1732328db8f03d42bafc0edeb5b92c2fb68cff73623bb",
+        "be48446a1ba67204c8aaeaea91dd404ac08abe397eb5db40941ca085812feda6",
+        "aea80630cefc68c3d9478939266a995d3b33ecf3f353f67d7ba73df162e2d6a5"
+      ]
+    },
+    "100000x384": {
+      "file_bytes": {
+        "vectors.vf": 153600064,
+        "payloads.vf": 31610869,
+        "metadata.vf": 6894508,
+        "directory.vf": 6400064
+      },
+      "body_sha256": [
+        "085de082e1dfdde48f81a6d71641af347e13ea4ca232eba5dd0aca6dae72d7f4",
+        "e4817d1f5082f69ef32bdeafca6530f411fabbffa56975b6e0d0758ce3fd258d",
+        "ecc85ce9db5c838d53f1471c757b1c45ab311c7b13921cde4557568692ab017b",
+        "91859df7bdda4fe182259d96330b2183eed0de6f3fdb4a5500771335a91c9248"
+      ]
+    }
+  },
+  "versions": {
+    "numpy": "2.5.5",
+    "psutil": "7.2.2",
+    "matplotlib": "3.11.2"
+  },
+  "revision": "c9ba1570ccace251ce756281ac309b3963f58457",
+  "script_sha256": "8e435ce1eeab9231c0d0110d8e45eb2e14331ef2960b9f05cd3e157528444043",
+  "elapsed_ns": 665579538400,
+  "process_peak_wset": 708763648
+}
