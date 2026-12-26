@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 26 December 2026 (SES-024)
+**Last updated:** 26 December 2026 (SES-025)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-024 started on clean main at 51c41e9.
+**Repository inspection:** SES-025 started on clean main at 42ad83c.
 
 > [Phase 1](docs/phase_1_completion.md) and [Phase 2](docs/phase_2_completion.md) are technically complete. Student assessment remains separate.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 22/114 (19.30%) |
-| Verified core/baseline tasks completed | 22/94 (23.40%) |
+| Verified completed tasks | 23/114 (20.18%) |
+| Verified core/baseline tasks completed | 23/94 (24.47%) |
 | Verified completed phases | 2/13 (15.38%, P01 and P02 technical gates passed) |
-| Implementation tests executed | 1,691 passed, 0 failed, 0 skipped with warnings treated as errors (EV-064) |
+| Implementation tests executed | 1,717 passed, 0 failed, 0 skipped with warnings treated as errors (EV-066) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001 and IO-001. Engine benchmarks pending. |
-| Latest Git commit | 51c41e9 (P03-T06). P03-T07 is local. |
+| Latest Git commit | 42ad83c (P03-T07). P03-T08 is local. |
 | Current phase | P03 — Physical Storage Engine |
-| Next proposed tasks | Review P03-T07, then P03-T08 — Storage integration fixtures |
-| Implementation approval | Through P03-T07 only |
+| Next proposed tasks | Review P03-T08, then P03-T09 — Storage benchmark |
+| Implementation approval | Through P03-T08 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -67,7 +67,7 @@ All four documents verified at the repository root in SES-002.
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
-| P03 | Physical Storage Engine | 9 | 9 / 0 | 6 | IN_PROGRESS (66.67% DONE, 1 TESTED) |
+| P03 | Physical Storage Engine | 9 | 9 / 0 | 7 | IN_PROGRESS (77.78% DONE, 1 TESTED) |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
@@ -127,8 +127,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 | P03-T04 | storage/metadata_store.py | Core | DONE | EV-057, EV-058, DEC-023. Completion confirmed at e0a65c5. |
 | P03-T05 | storage/record_directory.py | Core | DONE | EV-059, EV-060, DEC-024. Completion confirmed at 5650b05. |
 | P03-T06 | memory/memory_mapper.py | Core | DONE | EV-061, EV-062, DEC-025. Completion confirmed at 51c41e9. |
-| P03-T07 | memory/block_reader.py | Core | TESTED | EV-063, EV-064, DEC-026. Awaiting review. |
-| P03-T08 | Storage integration fixtures | Core | NOT_STARTED | — |
+| P03-T07 | memory/block_reader.py | Core | DONE | EV-063, EV-064, DEC-026. Completion confirmed at 42ad83c. |
+| P03-T08 | Storage integration fixtures | Core | TESTED | EV-065, EV-066, DEC-027. Awaiting review. |
 | P03-T09 | Storage benchmark | Core | NOT_STARTED | — |
 
 ### P04 — Database and Collection Management
@@ -420,6 +420,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-062 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,653 passed in 26.77s | tests/ | 5650b05 + local |
 | EV-063 | 2026-12-26 | P03-T07 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_block_reader.py --tb=short` | 38 passed in 2.45s | tests/test_block_reader.py | 51c41e9 + local |
 | EV-064 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,691 passed in 27.26s | tests/ | 51c41e9 + local |
+| EV-065 | 2026-12-26 | P03-T08 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_storage_integration.py --tb=short` | 26 passed in 7.93s | tests/test_storage_integration.py | 42ad83c + local |
+| EV-066 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,717 passed in 35.33s | tests/ | 42ad83c + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -558,6 +560,13 @@ EV-053 and EV-054 used the IO-001 Matplotlib cache setting. The initial 92 cases
 - Contiguous groups use read_range and other groups use read_rows. B = EngineConfig.block_rows (default 4,096). Expected time O(R + AD) for R inspected rows and A active occurrences of dimension D. Temporary working space O(BD + B) excluding the mapping, directory, input source and caller-retained blocks. No active-row snapshot or full candidate matrix is built.
 - EV-063–064 ran on Windows with MPLCONFIGDIR under TEMP. A 16,401-row test checked both paths against the configured transfer limit. Linux untested this session.
 - Local allocation check used the test snapshot with D=2, B=256 and all rows active. After one warm-up and two timed passes, a separate tracemalloc pass measured peak traced allocations during iteration only. At 4,096 and 32,768 rows, scans peaked at 28,656 and 26,500 bytes, reverse candidate gathers at 32,832 and 32,178 bytes. Scan times in ms were (5.1512, 4.6126) and (59.0795, 52.5112), gather times (9.7677, 6.1255) and (62.8613, 65.4403). Each first-column sum matched N(N-1)/2. These small cached checks exclude setup and do not measure RSS, OS paging or all native allocations.
+
+### P03-T08 — Storage integration tests
+
+- Real temporary four-file fixtures exercise Phase 1 validation, Phase 2 binary I/O and codecs, all four stores through BaseStore, MemoryMapper and BlockReader. Small fixtures independently pack all headers and bodies, including explicit JSON expectations. Two reopen cycles verify complete ID-based retrieval, Float32 conversion, Unicode and absent versus empty fields.
+- Tests cover empty, individual and bulk writes, duplicate IDs, overlapping IDs across distinct UUIDs, incorrect identity and generation in each file, four truncations, five out-of-bounds directory fields, invisible suffixes, refresh invalidation and ordered gathers. A 10,003 × 128 fixture checks every row, ID and embedding in 256-row blocks with a final 19-row block. It checks text and metadata at both ends of every block.
+- EV-065–066 ran on Windows with MPLCONFIGDIR under TEMP. File rename and unlink after normal and failed opens verified handle cleanup. Linux was unavailable in this session. No production defects observed or corrections required. Existing tests unchanged.
+- Fixture-owned counts and byte lengths select visible prefixes. These tests establish no atomic publication, crash recovery, concurrent writer safety or performance guarantees. Structurally valid substitutions can still escape structural validation.
 
 ## 9. Benchmark evidence register
 
@@ -734,6 +743,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-024 | RecordDirectory (DESIGN §§5.5, 5.7) | Rebuild both maps at open. Keep staged uniqueness checks separate from committed visibility. | P03-T05, EV-059–060 | SES-022 |
 | DEC-025 | MemoryMapper (DESIGN §§5.3, 7) | Map the validated read-only stream and copy requested rows in bounded transfers. Release mapping before the file. | P03-T06, EV-061–062 | SES-023 |
 | DEC-026 | BlockReader (DESIGN §§5.7, 7) | Resolve visible owners incrementally, preserve candidate occurrences and invalidate borrowed readers on session changes. | P03-T07, EV-063–064 | SES-024 |
+| DEC-027 | Storage integration fixtures | Use explicit test-controlled boundaries and independent expected file bytes. Keep orchestration exclusively in tests. | P03-T08, EV-065–066 | SES-025 |
 
 ### New decision template
 
@@ -792,6 +802,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-022 | 2026-12-26 | P03-T05 on main at e0a65c5 | T04 confirmed complete. Implemented and tested RecordDirectory only. | vectorforge/storage/record_directory.py, tests/test_record_directory.py, PROGRESS.md. EV-059–060. No new commit. |
 | SES-023 | 2026-12-26 | P03-T06 on main at 5650b05 | T05 confirmed complete. Implemented and tested MemoryMapper only. | memory package, storage stream accessors, tests/test_memory_mapper.py, PROGRESS.md. EV-061–062. No new commit. |
 | SES-024 | 2026-12-26 | P03-T07 on main at 51c41e9 | T06 confirmed complete. Implemented and tested BlockReader only. | block_reader.py, memory_mapper.py, record_directory.py, tests/test_block_reader.py, PROGRESS.md. EV-063–064. No new commit. |
+| SES-025 | 2026-12-26 | P03-T08 on main at 42ad83c | T07 confirmed complete. Added and ran storage integration tests only. | tests/test_storage_integration.py, PROGRESS.md. EV-065–066. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -815,10 +826,10 @@ Student review:
 
 ### Current handoff
 
-- P03-T07 is TESTED pending review. P03-T08 remains unstarted.
+- P03-T08 is TESTED pending review. P03-T09 remains unstarted.
 - See the [Phase 2 review](docs/phase_2_completion.md) for storage contracts and IO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,691 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,717 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001 and IO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness
