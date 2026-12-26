@@ -49,6 +49,8 @@ class RecordDirectory:
         self._owners: dict[int, int] = {}
         self._pending_ids: set[int] = set()
         self._pending_rows: set[int] = set()
+        self._session = object()
+        self._committed_vector_rows = 0
         self._limits = DirectoryLimits(vector_rows=0, payload_size=_HEADER, metadata_size=_HEADER)
 
     @property
@@ -70,6 +72,12 @@ class RecordDirectory:
     def committed_size(self) -> int:
         """Pinned directory length including the header."""
         return self._base.committed_size
+
+    @property
+    def committed_vector_rows(self) -> int:
+        """Vector limit pinned at open, unaffected by staged appends."""
+        self._require_open()
+        return self._committed_vector_rows
 
     @property
     def entry_count(self) -> int:
@@ -115,6 +123,7 @@ class RecordDirectory:
         self._base.open(committed_size=_HEADER + entry_count * _ENTRY, writable=writable)
         try:
             self._limits = limits
+            self._committed_vector_rows = limits.vector_rows
             self._load(entry_count)
             if active_count is not None and self.active_count != active_count:
                 raise CorruptStorageError("Directory active count mismatch.")
@@ -215,6 +224,8 @@ class RecordDirectory:
 
     def close(self) -> None:
         """Drop all committed maps and staged reservations and release the file."""
+        self._session = object()
+        self._committed_vector_rows = 0
         self._locations.clear()
         self._owners.clear()
         self._pending_ids.clear()

@@ -15,7 +15,7 @@ import numpy as np
 from ..core.config import EngineConfig
 from ..core.exceptions import CorruptStorageError, StorageError, ValidationError
 from ..core.models import CollectionSchema, Float32Matrix, Float32Vector
-from ..storage.file_header import FileHeaderCodec
+from ..storage.file_header import FileHeader, FileHeaderCodec
 from ..storage.vector_store import VectorStore, _index
 
 __all__ = ["MappingStats", "MemoryMapper"]
@@ -41,6 +41,17 @@ class MemoryMapper:
         self._store = VectorStore(path, config=config, schema=schema, generation=generation)
         self._block = config.block_rows
         self._matrix: np.memmap | None = None
+        self._session = object()
+
+    @property
+    def header(self) -> FileHeader:
+        """Validated vector identity for pairing an open snapshot with its directory."""
+        return self._store.header
+
+    @property
+    def block_rows(self) -> int:
+        """Configured maximum transfer size in rows."""
+        return self._block
 
     @property
     def closed(self) -> bool:
@@ -143,6 +154,7 @@ class MemoryMapper:
 
     def close(self) -> None:
         """Release the OS mapping before the file, including on Windows."""
+        self._session = object()
         matrix, self._matrix = self._matrix, None
         try:
             if matrix is not None:
