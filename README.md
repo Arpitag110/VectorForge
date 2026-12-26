@@ -2,7 +2,7 @@
 
 VectorForge is an educational project for the ACM Student Chapter IIT Roorkee. Its goal is a persistent vector search engine built from scratch in Python and NumPy.
 
-**Phases 1 and 2 are technically complete.** You can validate schemas, records, batches and queries in memory, perform exact binary file I/O, and serialize v1 file headers and directory entries. A record can hold an embedding, original chunk text and JSON metadata. Collection-level storage, recovery, similarity scoring, search execution and indexing are future work.
+**Phases 1–3 are technically complete.** VectorForge validates schemas, records and queries and stores embeddings, original document chunks, JSON metadata and ID mappings in four separate files. Internal readers can reconstruct a directory, retrieve a complete record by ID and stream visible vectors in bounded blocks. Callers currently supply trusted snapshot boundaries. Public collections, manifest publication, crash recovery, similarity scoring, search and indexes remain future work.
 
 ## Install from the repository root
 
@@ -94,6 +94,59 @@ with TemporaryDirectory() as scratch:
 
 Creation is exclusive. Opening defaults to read-only. Callers must serialize writes and explicitly request synchronization. Structural checks cannot detect all valid-looking byte changes. See the [Phase 2 report](docs/phase_2_completion.md) for the layouts, exception contracts and durability limits.
 
+## Reopen a stored document chunk
+
+Run this after the validation example in the same interpreter. It uses the validated `record` and `schema` and an empty temporary directory. Both optional fields are present in this example. The fixture explicitly selects the visibility bounds for one known record. Production readers must never infer a committed snapshot from physical file lengths.
+
+```python
+from contextlib import ExitStack
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from vectorforge.core.config import EngineConfig
+from vectorforge.core.models import RecordLocation
+from vectorforge.memory.block_reader import BlockReader
+from vectorforge.memory.memory_mapper import MemoryMapper
+from vectorforge.storage.metadata_store import MetadataStore
+from vectorforge.storage.payload_store import PayloadStore
+from vectorforge.storage.record_codec import RecordFlags
+from vectorforge.storage.record_directory import DirectoryLimits, RecordDirectory
+from vectorforge.storage.vector_store import VectorStore
+
+with TemporaryDirectory() as scratch:
+    opts = dict(config=EngineConfig(data_root=Path(scratch)), schema=schema, generation=1)
+    vectors, texts, objects, directory = (
+        cls(**opts) for cls in (VectorStore, PayloadStore, MetadataStore, RecordDirectory)
+    )
+    with ExitStack() as files:
+        for store in (vectors, texts, objects, directory):
+            files.enter_context(store.create())
+        row = vectors.append(record.embedding)
+        po, pl = texts.append(record.payload)
+        mo, ml = objects.append(record.metadata)
+        limits = DirectoryLimits(vector_rows=1, payload_size=po+pl, metadata_size=mo+ml)
+        directory.append(RecordLocation(
+            vector_id=record.vector_id, vector_row=row, payload_offset=po, payload_length=pl,
+            metadata_offset=mo, metadata_length=ml,
+            flags=RecordFlags.HAS_PAYLOAD | RecordFlags.HAS_METADATA,
+        ), limits=limits)
+
+    with ExitStack() as files:
+        files.enter_context(directory.open(entry_count=1, limits=limits, active_count=1))
+        files.enter_context(texts.open(committed_size=limits.payload_size))
+        files.enter_context(objects.open(committed_size=limits.metadata_size))
+        mapper = files.enter_context(MemoryMapper(**opts).open(committed_rows=1))
+        loc = directory.lookup(record.vector_id)
+        assert loc is not None
+        assert mapper.read_row(loc.vector_row).tolist() == record.embedding.tolist()
+        assert texts.read(loc.payload_offset, loc.payload_length) == record.payload
+        assert objects.read(loc.metadata_offset, loc.metadata_length) == record.metadata
+        for block in BlockReader(mapper, directory).iter_blocks():
+            print(block.vector_ids.tolist(), block.vectors.shape)
+```
+
+Expected output is `[10001] (1, 3)`. Each handle pins its read boundary until close or refresh. Appending and syncing files leave that boundary unchanged. Keep both reader handles open during iteration and create a new reader after refresh. See the [Phase 3 report](docs/phase_3_completion.md) for the file formats, resource lifetime and limitations.
+
 ## Verify and reproduce
 
 Run from the checkout with the virtual environment active.
@@ -101,12 +154,19 @@ Run from the checkout with the virtual environment active.
 ```sh
 python -m pytest -q tests/test_core.py
 python -m pytest -q tests/test_binary_file.py tests/test_file_header.py tests/test_record_codec.py tests/test_binary_corruption.py
+python -m pytest -q tests/test_storage_integration.py
 python -m pytest -q
 python -B -m benchmarks.vector_representation
 python -B -m benchmarks.file_io
 ```
 
-Run each experiment separately from tests. Each writes timestamped results under `benchmarks/results/`. See the [Float32 decision](docs/decisions/vector_representation.md) and [I/O measurements](docs/decisions/file_io.md). The I/O experiment uses temporary files and normal OS caching. For a quick check use `python -B -m benchmarks.file_io --sizes 101 --repeats 2`.
+Run experiments separately from tests. The two experiments above write timestamped results under `benchmarks/results/`. See the [Float32 decision](docs/decisions/vector_representation.md) and [I/O measurements](docs/decisions/file_io.md). For the [storage benchmark](docs/storage_benchmark.md), choose a fresh output directory and run in order.
+
+```sh
+python -B -m benchmarks.storage --output benchmarks/results/my_run
+python -B -m benchmarks.storage_memory benchmarks/results/my_run
+python -B -m benchmarks.storage_report benchmarks/results/my_run
+```
 
 With only `.[dev]`, benchmark tests skip when their optional dependencies are missing. Use the standard repository-root command above for the full suite. Python isolated mode (`-I`) removes the checkout from import discovery and can prevent collection of the repository-local benchmark tests. See the [completion report](docs/phase_1_completion.md) for details.
 
@@ -115,10 +175,11 @@ With only `.[dev]`, benchmark tests skip when their optional dependencies are mi
 | Path | Contents |
 |---|---|
 | `vectorforge/core/` | Enumerations, logical models, exceptions, configuration and validation |
-| `vectorforge/storage/` | Binary file access, fixed-size file headers and directory entry codecs |
+| `vectorforge/storage/` | Binary access, codecs, BaseStore, VectorStore, PayloadStore, MetadataStore and RecordDirectory |
+| `vectorforge/memory/` | Read-only MemoryMapper and visibility-aware BlockReader |
 | `tests/` | Core contracts, integration workflows and benchmark checks |
-| `benchmarks/` | Representation and file I/O experiments, raw results and plots |
+| `benchmarks/` | Representation, file I/O and storage experiments, raw results and plots |
 | `docs/` | Phase review and engineering decisions |
 | `pyproject.toml` | Package metadata, dependencies and test discovery |
 
-See the [design](DESIGN.md), [implementation plan](IMPLEMENTATION_PLAN.md) and [progress tracker](PROGRESS.md). The next planned task is P03-T01, Base Storage Interface.
+See the [design](DESIGN.md), [implementation plan](IMPLEMENTATION_PLAN.md) and [progress tracker](PROGRESS.md). The next planned task is P04-T01 — Collection Catalog Manager.

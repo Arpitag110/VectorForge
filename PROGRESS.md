@@ -1,13 +1,13 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 26 December 2026 (SES-026)
+**Last updated:** 26 December 2026 (SES-027)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-026 started on clean main at c9ba157.
+**Repository inspection:** SES-027 started on clean main at f633039.
 
-> [Phase 1](docs/phase_1_completion.md) and [Phase 2](docs/phase_2_completion.md) are technically complete. Student assessment remains separate.
+> [Phase 1](docs/phase_1_completion.md), [Phase 2](docs/phase_2_completion.md) and [Phase 3](docs/phase_3_completion.md) are technically complete. Student assessment remains separate.
 
 ## 1. Current development snapshot
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 24/114 (21.05%) |
-| Verified core/baseline tasks completed | 24/94 (25.53%) |
-| Verified completed phases | 2/13 (15.38%, P01 and P02 technical gates passed) |
-| Implementation tests executed | 1,722 passed, 0 failed, 0 skipped with warnings treated as errors (EV-068) |
+| Verified completed tasks | 25/114 (21.93%) |
+| Verified core/baseline tasks completed | 25/94 (26.60%) |
+| Verified completed phases | 3/13 (23.08%, P01–P03 technical gates passed) |
+| Implementation tests executed | 1,722 passed, 0 failed, 0 skipped with warnings treated as errors (EV-070) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001, IO-001 and STO-001. Search benchmarks pending. |
-| Latest Git commit | c9ba157 (P03-T08). P03-T09 is local. |
-| Current phase | P03 — Physical Storage Engine |
-| Next proposed tasks | Review P03-T09 and Phase 3 completion evidence. Phase 4 requires separate approval. |
-| Implementation approval | Through P03-T09 only |
+| Latest Git commit | f633039 (P03-T09). Phase 3 completion documentation is local. |
+| Current phase | P03 technically complete. P04 not started. |
+| Next proposed tasks | P04-T01 — Collection Catalog Manager, pending separate approval |
+| Implementation approval | Through Phase 3 completion review only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -67,7 +67,7 @@ All four documents verified at the repository root in SES-002.
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
-| P03 | Physical Storage Engine | 9 | 9 / 0 | 8 | IN_PROGRESS (88.89% DONE, 1 TESTED) |
+| P03 | Physical Storage Engine | 9 | 9 / 0 | 9 | DONE (100% technically complete) |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
@@ -129,7 +129,7 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 | P03-T06 | memory/memory_mapper.py | Core | DONE | EV-061, EV-062, DEC-025. Completion confirmed at 51c41e9. |
 | P03-T07 | memory/block_reader.py | Core | DONE | EV-063, EV-064, DEC-026. Completion confirmed at 42ad83c. |
 | P03-T08 | Storage integration fixtures | Core | DONE | EV-065, EV-066, DEC-027. Completion confirmed at c9ba157. |
-| P03-T09 | Storage benchmark | Core | TESTED | STO-001, EV-067–068, DEC-028. Awaiting review. |
+| P03-T09 | Storage benchmark | Core | DONE | STO-001, EV-067–070, DEC-028. Verified at f633039. |
 
 ### P04 — Database and Collection Management
 
@@ -424,6 +424,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-066 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,717 passed in 35.33s | tests/ | 42ad83c + local |
 | EV-067 | 2026-12-26 | P03-T09 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_storage_benchmark.py --tb=short` | 5 passed in 5.16s | tests/test_storage_benchmark.py | c9ba157 + local |
 | EV-068 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,722 passed in 54.32s | tests/ | c9ba157 + local |
+| EV-069 | 2026-12-26 | P03 review | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_base_store.py tests/test_vector_store.py tests/test_payload_store.py tests/test_metadata_store.py tests/test_record_directory.py tests/test_memory_mapper.py tests/test_block_reader.py tests/test_storage_integration.py tests/test_storage_benchmark.py` | 405 passed in 28.31s | tests/ | f633039 |
+| EV-070 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,722 passed in 47.95s | tests/ | f633039 |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -569,6 +571,13 @@ EV-053 and EV-054 used the IO-001 Matplotlib cache setting. The initial 92 cases
 - Tests cover empty, individual and bulk writes, duplicate IDs, overlapping IDs across distinct UUIDs, incorrect identity and generation in each file, four truncations, five out-of-bounds directory fields, invisible suffixes, refresh invalidation and ordered gathers. A 10,003 × 128 fixture checks every row, ID and embedding in 256-row blocks with a final 19-row block. It checks text and metadata at both ends of every block.
 - EV-065–066 ran on Windows with MPLCONFIGDIR under TEMP. File rename and unlink after normal and failed opens verified handle cleanup. Linux was unavailable in this session. No production defects observed or corrections required. Existing tests unchanged.
 - Fixture-owned counts and byte lengths select visible prefixes. These tests establish no atomic publication, crash recovery, concurrent writer safety or performance guarantees. Structurally valid substitutions can still escape structural validation.
+
+### Phase 3 completion review — SES-027
+
+- [Phase 3 report](docs/phase_3_completion.md) records the nine tasks, architecture, file and visibility contracts, gate evidence, performance limitations and unassessed student checklist. All technical gate items passed. No production fix needed.
+- EV-069 and EV-070 ran on Windows with MPLCONFIGDIR set to the vf-mpl-cache folder under TEMP. The 405 focused tests include 26 integration and 5 benchmark cases and are included in the full suite. All three README Python examples ran in order and produced the documented output.
+- Verified STO-001 against its source digest and recomputed timing, throughput and memory summary medians from the recorded trials. Reuse open snapshots where compatible. Budget directory memory and resident pages separately. Private NumPy mapping cleanup, external lifetime coordination and undetectable valid-looking corruption remain limitations.
+- P04-T01 is next. Public collections, manifest commits and recovery remain unimplemented. No assessment conducted.
 
 ## 9. Benchmark evidence register
 
@@ -818,6 +827,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-024 | 2026-12-26 | P03-T07 on main at 51c41e9 | T06 confirmed complete. Implemented and tested BlockReader only. | block_reader.py, memory_mapper.py, record_directory.py, tests/test_block_reader.py, PROGRESS.md. EV-063–064. No new commit. |
 | SES-025 | 2026-12-26 | P03-T08 on main at 42ad83c | T07 confirmed complete. Added and ran storage integration tests only. | tests/test_storage_integration.py, PROGRESS.md. EV-065–066. No new commit. |
 | SES-026 | 2026-12-26 | P03-T09 on main at c9ba157 | T08 confirmed complete. Executed and analyzed storage benchmark only. | benchmarks/storage*.py, benchmarks/results/storage/, docs/storage_benchmark.md, tests/test_storage_benchmark.py, PROGRESS.md. STO-001, EV-067–068. No new commit. |
+| SES-027 | 2026-12-26 | Phase 3 completion review at f633039 | Verified T01–T09, STO-001, regression and README examples. Gate passed. | README.md, docs/phase_3_completion.md, PROGRESS.md. EV-069–070. No new commit or Phase 4 work. |
 
 ### Session update template (copy per session)
 
@@ -841,11 +851,11 @@ Student review:
 
 ### Current handoff
 
-- P03-T09 is TESTED pending review. Phase 4 is unstarted.
-- See the [Phase 2 review](docs/phase_2_completion.md) for storage contracts and IO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
+- Phase 3 is technically complete. Next task is P04-T01 — Collection Catalog Manager, subject to approval.
+- See the [Phase 3 report](docs/phase_3_completion.md) for storage interfaces and STO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
 - Use both dev and benchmark extras for all 1,722 tests. Isolated collection limitation tracked in ISS-004.
-- REP-001 and IO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
+- REP-001, IO-001 and STO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness
 
@@ -861,5 +871,5 @@ Student review:
 - [ ] Accessible demo video <= 10 minutes linked from README.
 - [ ] Student can independently explain, justify and modify implementation.
 
-**Release status:** Phases 1 and 2 technically complete. Phase 3 is in progress. Retrieval, recovery, engine benchmarks and submission deliverables remain pending.
+**Release status:** Phases 1–3 technically complete. Public collections, recovery, search, search benchmarks and submission deliverables remain pending.
 
