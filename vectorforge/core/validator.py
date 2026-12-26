@@ -165,16 +165,21 @@ def _validate_embedding(embedding: _EmbeddingInput, schema: CollectionSchema) ->
     return vector
 
 
-def _check_payload(payload: str | None, limit: int) -> None:
+def _encode_payload(payload: str | None, limit: int) -> bytes | None:
+    """Validate once and let storage reuse the exact bytes counted."""
     if payload is None:
-        return
+        return None
     if type(payload) is not str:
         raise ValidationError("Payload must be a string or None.")
+    if len(payload) > limit:
+        raise ValidationError(f"Payload exceeds the configured limit of {limit} bytes.")
     try:
-        if len(payload) > limit or len(payload.encode("utf-8")) > limit:
-            raise ValidationError(f"Payload exceeds the configured limit of {limit} bytes.")
+        data = payload.encode("utf-8")
     except UnicodeEncodeError as exc:
         raise ValidationError("Payload must contain valid UTF-8 text.") from exc
+    if len(data) > limit:
+        raise ValidationError(f"Payload exceeds the configured limit of {limit} bytes.")
+    return data
 
 
 def _check_metadata(metadata: Metadata | None, limit: int) -> None:
@@ -293,7 +298,7 @@ def _validate_record_components(
     """Validate one record against an already checked schema and configuration."""
     identifier = _validate_vector_id(vector_id)
     vector = _validate_embedding(embedding, schema)
-    _check_payload(payload, config.max_payload_bytes)
+    _encode_payload(payload, config.max_payload_bytes)
     _check_metadata(metadata, config.max_metadata_bytes)
     # VectorRecord owns the final numerical buffer and deep-copies metadata.
     try:
