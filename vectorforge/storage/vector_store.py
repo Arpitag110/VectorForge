@@ -1,6 +1,7 @@
 """Packed v1 embedding rows. Only the storage coordinator authorizes writes."""
 
 from collections.abc import Sequence
+from io import FileIO
 from pathlib import Path
 from types import TracebackType
 from typing import Self
@@ -66,6 +67,10 @@ class VectorStore:
     def physical_rows(self) -> int:
         """Count complete physical rows, ignoring any partial uncommitted suffix."""
         return (self.physical_size() - _START) // self.row_size
+
+    def _mapping_stream(self) -> FileIO:
+        """Borrow this snapshot's read-only stream for MemoryMapper."""
+        return self._base._mapping_stream()
 
     def physical_size(self) -> int:
         """Report bytes including the header and any uncommitted tail."""

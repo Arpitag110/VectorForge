@@ -82,6 +82,13 @@ class BinaryFile:
         if write and not self._writable:
             raise StorageError("Binary file is read-only.")
 
+    def _mapping_stream(self) -> io.FileIO:
+        """Borrow the validated read-only stream for mapping. Ownership stays here."""
+        self._check()
+        if self._writable:
+            raise StorageError("Mapping requires a read-only file.")
+        return self._file
+
     def size(self) -> int:
         """Return the current file length in bytes, independent of cursor position."""
         self._check()

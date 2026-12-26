@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 26 December 2026 (SES-022)
+**Last updated:** 26 December 2026 (SES-023)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-022 started on clean main at e0a65c5.
+**Repository inspection:** SES-023 started on clean main at 5650b05.
 
 > [Phase 1](docs/phase_1_completion.md) and [Phase 2](docs/phase_2_completion.md) are technically complete. Student assessment remains separate.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 20/114 (17.54%) |
-| Verified core/baseline tasks completed | 20/94 (21.28%) |
+| Verified completed tasks | 21/114 (18.42%) |
+| Verified core/baseline tasks completed | 21/94 (22.34%) |
 | Verified completed phases | 2/13 (15.38%, P01 and P02 technical gates passed) |
-| Implementation tests executed | 1,616 passed, 0 failed, 0 skipped with warnings treated as errors (EV-060) |
+| Implementation tests executed | 1,653 passed, 0 failed, 0 skipped with warnings treated as errors (EV-062) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001 and IO-001. Engine benchmarks pending. |
-| Latest Git commit | e0a65c5 (P03-T04). P03-T05 is local. |
+| Latest Git commit | 5650b05 (P03-T05). P03-T06 is local. |
 | Current phase | P03 — Physical Storage Engine |
-| Next proposed tasks | Review P03-T05, then P03-T06 — MemoryMapper |
-| Implementation approval | Through P03-T05 only |
+| Next proposed tasks | Review P03-T06, then P03-T07 — BlockReader |
+| Implementation approval | Through P03-T06 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -67,7 +67,7 @@ All four documents verified at the repository root in SES-002.
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
-| P03 | Physical Storage Engine | 9 | 9 / 0 | 4 | IN_PROGRESS (44.44% DONE, 1 TESTED) |
+| P03 | Physical Storage Engine | 9 | 9 / 0 | 5 | IN_PROGRESS (55.56% DONE, 1 TESTED) |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
@@ -125,8 +125,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 | P03-T02 | storage/vector_store.py | Core | DONE | EV-053, EV-054, DEC-021. Completion confirmed at 78c4ec0. |
 | P03-T03 | storage/payload_store.py | Core | DONE | EV-055, EV-056, DEC-022. Completion confirmed at 712296f. |
 | P03-T04 | storage/metadata_store.py | Core | DONE | EV-057, EV-058, DEC-023. Completion confirmed at e0a65c5. |
-| P03-T05 | storage/record_directory.py | Core | TESTED | EV-059, EV-060, DEC-024. Awaiting review. |
-| P03-T06 | memory/memory_mapper.py | Core | NOT_STARTED | — |
+| P03-T05 | storage/record_directory.py | Core | DONE | EV-059, EV-060, DEC-024. Completion confirmed at 5650b05. |
+| P03-T06 | memory/memory_mapper.py | Core | TESTED | EV-061, EV-062, DEC-025. Awaiting review. |
 | P03-T07 | memory/block_reader.py | Core | NOT_STARTED | — |
 | P03-T08 | Storage integration fixtures | Core | NOT_STARTED | — |
 | P03-T09 | Storage benchmark | Core | NOT_STARTED | — |
@@ -416,6 +416,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-058 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,575 passed in 22.10s | tests/ | 712296f + local |
 | EV-059 | 2026-12-26 | P03-T05 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_record_directory.py --tb=short` | 41 passed in 1.59s | tests/test_record_directory.py | e0a65c5 + local |
 | EV-060 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,616 passed in 25.51s | tests/ | e0a65c5 + local |
+| EV-061 | 2026-12-26 | P03-T06 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_memory_mapper.py --tb=short` | 37 passed in 1.88s | tests/test_memory_mapper.py | 5650b05 + local |
+| EV-062 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,653 passed in 26.77s | tests/ | 5650b05 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -538,6 +540,14 @@ EV-053 and EV-054 used the IO-001 Matplotlib cache setting. The initial 92 cases
 - Callers must serialize writes, bound batches and supply consistent limits. Bounds cannot verify referenced content or detect all valid-looking corruption. No data files are scanned. Partial writes may leave a tail requiring later recovery. Tombstones, replacements and publication remain unsupported.
 - EV-059–060 ran on Windows with MPLCONFIGDIR under TEMP. Includes independent corrupt fixtures, staged conflicts and four-file reopen tests.
 - Local timing check only, temporary file with 10,000 entries, ID = 3 × row, no optional fields, seed 42 shuffled IDs, perf_counter_ns, one warm-up. Three cached open/rebuild runs took 97.5187, 93.5949 and 87.9761 ms. Summing all 10,000 resolved row numbers took 6.3261, 7.8616 and 6.6196 ms respectively. Each sum checked against 49,995,000. Includes Python loop overhead. No cold-disk or scaling inference.
+
+### P03-T06 — MemoryMapper
+
+- VectorStore validates the committed size and header. Internal stream accessors through BaseStore and BinaryFile let NumPy map that same read-only file at byte 64, shape (N, D), C-order <f4. Zero rows skip mapping. No numerical scan at open. The caller supplies a trusted snapshot count.
+- Returned read-only copies survive close. A K-row request takes O(KD) time and output space with O(min(K, block_rows) × D) scratch. Single-row copies take O(D). Mapping setup uses constant application metadata and reserves virtual address space proportional to ND. The OS manages page faults, caching and eviction. MappingStats reports the requested mapping span including alignment prefix, excluding page rounding. RSS includes other process allocations.
+- Refresh releases the current map and revalidates, closing on failure. NumPy lacks a public memmap close method. Explicit release uses the private _mmap handle, a compatibility dependency to retest on upgrades. File size is checked before each transfer. Serialize access and release readers before destructive resizing or replacing files. Windows may deny file changes while mapped. Concurrent POSIX truncation can still cause SIGBUS. Linux untested this session.
+- EV-061–062 ran on Windows with MPLCONFIGDIR under TEMP. Tests include handle release and rename, ownership, refresh, tail exclusion, simulated size change and VectorStore comparisons.
+- Local Windows check with NumPy 2.5.5, temporary 100,000 × 128 Float32 file, default_rng(42), 100 batches of 1,000 standard normal rows. Logical bytes 51,200,000. Mapping span and file each 51,200,064 bytes. psutil process RSS before open, after open and after first gather was 39,247,872 / 39,292,928 / 44,400,640 bytes. These samples do not isolate mapped pages. Repeating the same 1,024 random indices with block_rows 256 after one warm-up took 1.7796, 1.8533 and 1.9200 ms. Final result matched VectorStore exactly. No cold-cache or comparative speed claim.
 
 ## 9. Benchmark evidence register
 
@@ -712,6 +722,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-022 | PayloadStore (DESIGN §§5.4, 5.7) | Return absolute UTF-8 byte spans and pin visibility at open. Batch encoded chunks into one append. | P03-T03, EV-055–056 | SES-020 |
 | DEC-023 | MetadataStore (DESIGN §§5.4, 5.7) | Store compact JSON objects by absolute byte range. Reject ambiguous duplicate keys during decoding. | P03-T04, EV-057–058 | SES-021 |
 | DEC-024 | RecordDirectory (DESIGN §§5.5, 5.7) | Rebuild both maps at open. Keep staged uniqueness checks separate from committed visibility. | P03-T05, EV-059–060 | SES-022 |
+| DEC-025 | MemoryMapper (DESIGN §§5.3, 7) | Map the validated read-only stream and copy requested rows in bounded transfers. Release mapping before the file. | P03-T06, EV-061–062 | SES-023 |
 
 ### New decision template
 
@@ -768,6 +779,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-020 | 2026-12-26 | P03-T03 on main at 78c4ec0 | T02 confirmed complete. Implemented and tested PayloadStore. No later task started. | vectorforge/storage/payload_store.py, vectorforge/core/validator.py, tests/test_payload_store.py, PROGRESS.md. EV-055–056. No new commit. |
 | SES-021 | 2026-12-26 | P03-T04 on main at 712296f | T03 confirmed complete. Implemented and tested MetadataStore only. | vectorforge/storage/metadata_store.py, tests/test_metadata_store.py, PROGRESS.md. EV-057–058. No new commit. |
 | SES-022 | 2026-12-26 | P03-T05 on main at e0a65c5 | T04 confirmed complete. Implemented and tested RecordDirectory only. | vectorforge/storage/record_directory.py, tests/test_record_directory.py, PROGRESS.md. EV-059–060. No new commit. |
+| SES-023 | 2026-12-26 | P03-T06 on main at 5650b05 | T05 confirmed complete. Implemented and tested MemoryMapper only. | memory package, storage stream accessors, tests/test_memory_mapper.py, PROGRESS.md. EV-061–062. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -791,10 +803,10 @@ Student review:
 
 ### Current handoff
 
-- P03-T05 is TESTED pending review. P03-T06 remains unstarted.
+- P03-T06 is TESTED pending review. P03-T07 remains unstarted.
 - See the [Phase 2 review](docs/phase_2_completion.md) for storage contracts and IO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,616 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,653 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001 and IO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness

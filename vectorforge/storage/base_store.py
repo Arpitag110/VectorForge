@@ -5,6 +5,7 @@ write coordinator may authorize mutations. Callers serialize access and keep
 the data root stable. No method publishes bytes or repairs uncommitted tails.
 """
 
+from io import FileIO
 from pathlib import Path
 from types import TracebackType
 from typing import Self
@@ -126,6 +127,10 @@ class BaseStore:
     def open(self, *, committed_size: int, writable: bool = False) -> Self:
         """Open without truncation using an explicitly trusted committed boundary."""
         return self._acquire(committed_size, create=False, writable=writable)
+
+    def _mapping_stream(self) -> FileIO:
+        """Borrow the same stream whose header was checked during open."""
+        return self._require_open()._mapping_stream()
 
     def physical_size(self) -> int:
         """Return the actual byte length including any invisible tail."""
