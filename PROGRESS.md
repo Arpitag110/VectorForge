@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 25 December 2026 (SES-017)
+**Last updated:** 26 December 2026 (SES-018)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-017 started on clean main at e6f52b6.
+**Repository inspection:** SES-018 started on clean main at 115a0dd.
 
 > [Phase 1](docs/phase_1_completion.md) and [Phase 2](docs/phase_2_completion.md) are technically complete. Student assessment remains separate.
 
@@ -20,12 +20,12 @@
 | Verified completed tasks | 16/114 (14.04%) |
 | Verified core/baseline tasks completed | 16/94 (17.02%) |
 | Verified completed phases | 2/13 (15.38%, P01 and P02 technical gates passed) |
-| Implementation tests executed | 1,317 passed, 0 failed, 0 skipped with warnings treated as errors (EV-048) |
+| Implementation tests executed | 1,379 passed, 0 failed, 0 skipped with warnings treated as errors (EV-052) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001 and IO-001. Engine benchmarks pending. |
-| Latest Git commit | e6f52b6 (P02-T05). Phase 2 review documentation is local. |
-| Current phase | P02 technically complete. P03 has not started. |
-| Next proposed tasks | P03-T01 — Base Storage Interface |
-| Implementation approval | Through Phase 2 completion review only |
+| Latest Git commit | 115a0dd (Phase 2 completion). P03-T01 is local. |
+| Current phase | P03 — Physical Storage Engine |
+| Next proposed tasks | Review P03-T01, then P03-T02 — VectorStore |
+| Implementation approval | Through P03-T01 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -67,7 +67,7 @@ All four documents verified at the repository root in SES-002.
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
-| P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | NOT_STARTED |
+| P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | IN_PROGRESS (1 TESTED, pending review) |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
@@ -121,7 +121,7 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
-| P03-T01 | Base Storage Interface (storage/base_store.py) | Core | NOT_STARTED | — |
+| P03-T01 | Base Storage Interface (storage/base_store.py) | Core | TESTED | EV-051, EV-052, DEC-020. Awaiting review. |
 | P03-T02 | storage/vector_store.py | Core | NOT_STARTED | — |
 | P03-T03 | storage/payload_store.py | Core | NOT_STARTED | — |
 | P03-T04 | storage/metadata_store.py | Core | NOT_STARTED | — |
@@ -406,6 +406,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-048 | 2026-12-25 | P01–P02 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` with IO-001 Matplotlib cache setting | 1,317 passed in 54.95s, 0 failed, 0 skipped | tests/ | e6f52b6 |
 | EV-049 | 2026-12-25 | P02 review | Compared struct.calcsize with both codec sizes. Audited IO-001 script digest, byte and call counts, raw medians and PNG integrity. | Both formats 64 bytes. 468 verified passes, 156/156 medians matched, five PNGs verified. No full benchmark rerun. | benchmarks/results/file_io/, vectorforge/storage/ | e6f52b6 |
 | EV-050 | 2026-12-25 | P02 documentation | Ran both README Python examples using `.\.venv\Scripts\python.exe -B` | Expected Float32 output and verified 128-byte directory round trip in temporary storage | README.md | e6f52b6 + local docs |
+| EV-051 | 2026-12-26 | P03-T01 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_base_store.py --tb=short` | 62 passed in 7.18s | tests/test_base_store.py | 115a0dd + local |
+| EV-052 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,379 passed in 61.85s | tests/ | 115a0dd + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -480,6 +482,18 @@ EV-037–039 used Windows, the repository .venv and `$env:MPLCONFIGDIR = Join-Pa
 - Required reads cover partial headers, missing entries and every truncation of the second entry. Field mutations exercise unknown flags, inconsistent spans, header overlap, uint64 overflow, tombstones and reserved bytes. Failed reads and validation preserve the original bytes even through writable handles.
 - Tests exercise missing files, simulated permission denial, read-only mutations and signed file range overflow. Injected interruptions after partial transfers resume at the correct byte. Unexpected EOF, ordinary OS failures, unsupported formats and invalid requests retain distinct exception categories. A simulated full disk after 17 bytes leaves a partial append. The existing prefix survives and a required read rejects the incomplete entry.
 - No implementation defect was reproduced. No production correction, format change or weakened test was needed. A single bit changing ID 42 to 43 passes structural checks. No checksums, independent ID reference, manifest validation, rollback, crash recovery or physical device fault testing are implied. Linux execution remains unverified.
+
+### P03-T01 shared file lifecycle
+
+[BaseStore](vectorforge/storage/base_store.py) is a concrete internal collaborator. Its constructor accepts a relative file path and keyword-only config, schema, file_kind and generation. It validates EngineConfig and CollectionSchema, limits kinds to the four primary files and builds the expected FileHeader from the UUID, kind, generation and applicable dimensions. Only vector files carry dimensions. Other model provenance and metric checks remain outside the v1 binary header.
+
+- Use `with store.create()` for exclusive header-only initialization or `with store.open(committed_size=..., writable=False)` for an existing file. Paths resolve inside the configured data root. The owner supplies a stable directory tree, distinct filenames and existing parents. Resolution cannot protect against concurrent filesystem substitution. The store owns the handle and closes it on initialization failure or context exit. It never deletes or repairs a failed creation.
+- `header`, `closed`, `writable`, `committed_size` and `physical_size()` distinguish identity, access mode, visible end and actual length. The caller supplies a trusted absolute byte limit including the 64-byte prefix. Fixed-width committed bodies require whole units. The creation limit is 64. A short file is corruption. A longer file permits reads of the committed prefix only and blocks append until externally reconciled.
+- `read_exact(offset, size)` checks absolute body bounds before I/O. `append(data)` accepts already encoded blocks and returns the physical offset. Failed transfers block further append in that session. Neither append, flush, flush_and_sync nor close advances visibility. Reopening with a trusted new limit enables later reads. No manifest publication, ownership locks, recovery or collection insertion.
+- Invalid arguments raise ValidationError. Lifecycle and write restrictions raise StorageError. BinaryFile and FileHeaderCodec preserve specific I/O, unsupported version and corruption failures. A single owner must serialize handle access. Tests use explicit limits, temporary files and injected failures on Windows. Linux and crash behavior remain unverified.
+- Future collaborators supply complete encoded blocks. VectorStore owns Float32 row handling, PayloadStore owns UTF-8 text, MetadataStore owns strict JSON and RecordDirectory owns RecordCodec entry conversion and ID-to-row mappings. None are implemented here. IO-001 measured 25 transfers instead of 100,000 for 4,096-entry directory blocks. This motivates one BinaryFile transfer per block, with batch tuning left to callers. No BaseStore performance measurement is claimed.
+
+EV-051 and EV-052 used the IO-001 Matplotlib cache setting. The full run includes the 62 focused cases and all 1,317 prior tests.
 
 ## 9. Benchmark evidence register
 
@@ -649,6 +663,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-017 | BinaryFile (DESIGN §5.7) | Exclusive creation, nontruncating open, explicit positional access and resizing, distinct unexpected EOF and OS errors, explicit synchronization. Caller serializes mutations. | P02-T01, EV-037 | SES-012 |
 | DEC-018 | FileHeaderCodec (DESIGN §§5.2, 5.7) | Fixed v1 fields and kind-specific widths. Separate structural decoding from external identity checks. Initialize only empty files. | P02-T02, EV-040 and EV-041 | SES-013 |
 | DEC-019 | RecordCodec (DESIGN §§5.4–5.5, 5.7) | Share structural validation across encoding and decoding. Separate unsigned representation limits from signed file positioning. Reject tombstones by default. | P02-T03, EV-042 and EV-043 | SES-014 |
+| DEC-020 | BaseStore (DESIGN §§5.6–5.7, 6) | Compose one BinaryFile per session. Check external identity and fixed visibility limit. Keep append and synchronization separate from publication. | P03-T01, EV-051–052 | SES-018 |
 
 ### New decision template
 
@@ -700,6 +715,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-015 | 2026-12-25 | P02-T04 on main at 5718cb5 | T03 confirmed complete. Added corruption and failure integration coverage. T05 remains unstarted. | tests/test_binary_corruption.py, PROGRESS.md. EV-044 and EV-045. No new commit. |
 | SES-016 | 2026-12-25 | P02-T05 on main at 6d39a00 | T04 confirmed complete. IO-001 measured and verified. Technical gate evidence complete, review pending. | benchmarks/file_io.py, benchmark results, tests/test_file_io_benchmark.py, docs/decisions/file_io.md, PROGRESS.md. No new commit. |
 | SES-017 | 2026-12-25 | Final P02 review on main at e6f52b6 | All five technical tasks accepted. No verified production defect or remaining technical blocker. P03 unstarted. | README.md, docs/phase_2_completion.md, PROGRESS.md. EV-048–050. No new commit. |
+| SES-018 | 2026-12-26 | P03-T01 on main at 115a0dd | Implemented and tested BaseStore. No specialized store or later task started. | vectorforge/storage/base_store.py, tests/test_base_store.py, PROGRESS.md. EV-051–052. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -723,10 +739,10 @@ Student review:
 
 ### Current handoff
 
-- P02 technical gate passed. P03-T01 — Base Storage Interface is next, still unstarted.
+- P03-T01 is TESTED pending review. P03-T02 remains unstarted.
 - See the [Phase 2 review](docs/phase_2_completion.md) for storage contracts and IO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,317 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,379 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001 and IO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness
