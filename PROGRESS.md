@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 26 December 2026 (SES-020)
+**Last updated:** 26 December 2026 (SES-021)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-020 started on clean main at 78c4ec0.
+**Repository inspection:** SES-021 started on clean main at 712296f.
 
 > [Phase 1](docs/phase_1_completion.md) and [Phase 2](docs/phase_2_completion.md) are technically complete. Student assessment remains separate.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 18/114 (15.79%) |
-| Verified core/baseline tasks completed | 18/94 (19.15%) |
+| Verified completed tasks | 19/114 (16.67%) |
+| Verified core/baseline tasks completed | 19/94 (20.21%) |
 | Verified completed phases | 2/13 (15.38%, P01 and P02 technical gates passed) |
-| Implementation tests executed | 1,517 passed, 0 failed, 0 skipped with warnings treated as errors (EV-056) |
+| Implementation tests executed | 1,575 passed, 0 failed, 0 skipped with warnings treated as errors (EV-058) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001 and IO-001. Engine benchmarks pending. |
-| Latest Git commit | 78c4ec0 (P03-T02). P03-T03 is local. |
+| Latest Git commit | 712296f (P03-T03). P03-T04 is local. |
 | Current phase | P03 — Physical Storage Engine |
-| Next proposed tasks | Review P03-T03, then P03-T04 — MetadataStore |
-| Implementation approval | Through P03-T03 only |
+| Next proposed tasks | Review P03-T04, then P03-T05 — RecordDirectory |
+| Implementation approval | Through P03-T04 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -67,7 +67,7 @@ All four documents verified at the repository root in SES-002.
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
-| P03 | Physical Storage Engine | 9 | 9 / 0 | 2 | IN_PROGRESS (22.22% DONE, 1 TESTED) |
+| P03 | Physical Storage Engine | 9 | 9 / 0 | 3 | IN_PROGRESS (33.33% DONE, 1 TESTED) |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
@@ -123,8 +123,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 |---|---|---|---|---|
 | P03-T01 | Base Storage Interface (storage/base_store.py) | Core | DONE | EV-051, EV-052, DEC-020. Completion confirmed at edcb613. |
 | P03-T02 | storage/vector_store.py | Core | DONE | EV-053, EV-054, DEC-021. Completion confirmed at 78c4ec0. |
-| P03-T03 | storage/payload_store.py | Core | TESTED | EV-055, EV-056, DEC-022. Awaiting review. |
-| P03-T04 | storage/metadata_store.py | Core | NOT_STARTED | — |
+| P03-T03 | storage/payload_store.py | Core | DONE | EV-055, EV-056, DEC-022. Completion confirmed at 712296f. |
+| P03-T04 | storage/metadata_store.py | Core | TESTED | EV-057, EV-058, DEC-023. Awaiting review. |
 | P03-T05 | storage/record_directory.py | Core | NOT_STARTED | — |
 | P03-T06 | memory/memory_mapper.py | Core | NOT_STARTED | — |
 | P03-T07 | memory/block_reader.py | Core | NOT_STARTED | — |
@@ -412,6 +412,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-054 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,477 passed in 26.31s | tests/ | edcb613 + local |
 | EV-055 | 2026-12-26 | P03-T03 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_payload_store.py --tb=short` | 40 passed in 2.27s | tests/test_payload_store.py | 78c4ec0 + local |
 | EV-056 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,517 passed in 21.57s | tests/ | 78c4ec0 + local |
+| EV-057 | 2026-12-26 | P03-T04 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_metadata_store.py --tb=short` | 58 passed in 1.79s | tests/test_metadata_store.py | 712296f + local |
+| EV-058 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,575 passed in 22.10s | tests/ | 712296f + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -517,6 +519,14 @@ EV-053 and EV-054 used the IO-001 Matplotlib cache setting. The initial 92 cases
 - Absent text uses (0, 0). Empty text uses (absolute EOF, 0). No framing bytes are written. A future directory must supply correct ranges and flags. Strict decoding catches invalid UTF-8 but cannot identify incorrect ranges that still decode.
 - IO-001 showed lower cached append times with batching. Each ordered batch is validated in memory before one transfer. Callers must bound total encoded bytes and item count. No text-specific speedup measured. An I/O failure can leave an unpublished tail requiring later recovery.
 - EV-055–056 ran on Windows with MPLCONFIGDIR under TEMP. Fixtures verify exact bytes, Unicode preservation, read-only sessions, visibility, corruption and reopening. No collection commit or cross-platform durability claim.
+
+### P03-T04 — MetadataStore
+
+- BaseStore validates the immutable 64-byte metadata header and enforces a committed byte limit pinned at open. Flush and sync leave visibility unchanged.
+- Phase 1 object validation precedes compact UTF-8 JSON serialization. Absent metadata uses (0, 0). An empty object occupies two bytes. The configured byte limit applies in both directions, so reducing it can prevent reads of older objects.
+- Bounded reads reject malformed JSON, duplicate keys, non-object roots, lone surrogates and nonfinite numbers including exponent overflow. A valid substituted object or incorrect range containing valid JSON may escape detection.
+- A batch uses one append after validation, following IO-001. Caller controls total batch memory. Failed transfers may leave invisible bytes requiring later recovery. No metadata performance claim.
+- EV-057–058 ran on Windows with MPLCONFIGDIR under TEMP. Independent fixtures check header and body bytes, visibility, identity, truncation and nested data ownership.
 
 ## 9. Benchmark evidence register
 
@@ -689,6 +699,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-020 | BaseStore (DESIGN §§5.6–5.7, 6) | Compose one BinaryFile per session. Check external identity and fixed visibility limit. Keep append and synchronization separate from publication. | P03-T01, EV-051–052 | SES-018 |
 | DEC-021 | VectorStore (DESIGN §§5.3, 5.7) | Separate committed visibility from physical rows. Stage packed little-endian numerical buffers and group adjacent reads without reordering. | P03-T02, EV-053–054 | SES-019 |
 | DEC-022 | PayloadStore (DESIGN §§5.4, 5.7) | Return absolute UTF-8 byte spans and pin visibility at open. Batch encoded chunks into one append. | P03-T03, EV-055–056 | SES-020 |
+| DEC-023 | MetadataStore (DESIGN §§5.4, 5.7) | Store compact JSON objects by absolute byte range. Reject ambiguous duplicate keys during decoding. | P03-T04, EV-057–058 | SES-021 |
 
 ### New decision template
 
@@ -743,6 +754,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-018 | 2026-12-26 | P03-T01 on main at 115a0dd | Implemented and tested BaseStore. No specialized store or later task started. | vectorforge/storage/base_store.py, tests/test_base_store.py, PROGRESS.md. EV-051–052. No new commit. |
 | SES-019 | 2026-12-26 | P03-T02 on main at edcb613 | T01 confirmed complete. Implemented and tested VectorStore. No later task started. | vectorforge/storage/vector_store.py, tests/test_vector_store.py, PROGRESS.md. EV-053–054. No new commit. |
 | SES-020 | 2026-12-26 | P03-T03 on main at 78c4ec0 | T02 confirmed complete. Implemented and tested PayloadStore. No later task started. | vectorforge/storage/payload_store.py, vectorforge/core/validator.py, tests/test_payload_store.py, PROGRESS.md. EV-055–056. No new commit. |
+| SES-021 | 2026-12-26 | P03-T04 on main at 712296f | T03 confirmed complete. Implemented and tested MetadataStore only. | vectorforge/storage/metadata_store.py, tests/test_metadata_store.py, PROGRESS.md. EV-057–058. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -766,10 +778,10 @@ Student review:
 
 ### Current handoff
 
-- P03-T03 is TESTED pending review. P03-T04 remains unstarted.
+- P03-T04 is TESTED pending review. P03-T05 remains unstarted.
 - See the [Phase 2 review](docs/phase_2_completion.md) for storage contracts and IO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,517 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,575 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001 and IO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness
