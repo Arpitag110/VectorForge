@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 26 December 2026 (SES-018)
+**Last updated:** 26 December 2026 (SES-019)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-018 started on clean main at 115a0dd.
+**Repository inspection:** SES-019 started on clean main at edcb613.
 
 > [Phase 1](docs/phase_1_completion.md) and [Phase 2](docs/phase_2_completion.md) are technically complete. Student assessment remains separate.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 16/114 (14.04%) |
-| Verified core/baseline tasks completed | 16/94 (17.02%) |
+| Verified completed tasks | 17/114 (14.91%) |
+| Verified core/baseline tasks completed | 17/94 (18.09%) |
 | Verified completed phases | 2/13 (15.38%, P01 and P02 technical gates passed) |
-| Implementation tests executed | 1,379 passed, 0 failed, 0 skipped with warnings treated as errors (EV-052) |
+| Implementation tests executed | 1,477 passed, 0 failed, 0 skipped with warnings treated as errors (EV-054) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001 and IO-001. Engine benchmarks pending. |
-| Latest Git commit | 115a0dd (Phase 2 completion). P03-T01 is local. |
+| Latest Git commit | edcb613 (P03-T01). P03-T02 is local. |
 | Current phase | P03 — Physical Storage Engine |
-| Next proposed tasks | Review P03-T01, then P03-T02 — VectorStore |
-| Implementation approval | Through P03-T01 only |
+| Next proposed tasks | Review P03-T02, then P03-T03 — PayloadStore |
+| Implementation approval | Through P03-T02 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -67,7 +67,7 @@ All four documents verified at the repository root in SES-002.
 |---|---|---:|---:|---:|---|
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
-| P03 | Physical Storage Engine | 9 | 9 / 0 | 0 | IN_PROGRESS (1 TESTED, pending review) |
+| P03 | Physical Storage Engine | 9 | 9 / 0 | 1 | IN_PROGRESS (11.11% DONE, 1 TESTED) |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
@@ -121,8 +121,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
-| P03-T01 | Base Storage Interface (storage/base_store.py) | Core | TESTED | EV-051, EV-052, DEC-020. Awaiting review. |
-| P03-T02 | storage/vector_store.py | Core | NOT_STARTED | — |
+| P03-T01 | Base Storage Interface (storage/base_store.py) | Core | DONE | EV-051, EV-052, DEC-020. Completion confirmed at edcb613. |
+| P03-T02 | storage/vector_store.py | Core | TESTED | EV-053, EV-054, DEC-021. Awaiting review. |
 | P03-T03 | storage/payload_store.py | Core | NOT_STARTED | — |
 | P03-T04 | storage/metadata_store.py | Core | NOT_STARTED | — |
 | P03-T05 | storage/record_directory.py | Core | NOT_STARTED | — |
@@ -408,6 +408,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-050 | 2026-12-25 | P02 documentation | Ran both README Python examples using `.\.venv\Scripts\python.exe -B` | Expected Float32 output and verified 128-byte directory round trip in temporary storage | README.md | e6f52b6 + local docs |
 | EV-051 | 2026-12-26 | P03-T01 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_base_store.py --tb=short` | 62 passed in 7.18s | tests/test_base_store.py | 115a0dd + local |
 | EV-052 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,379 passed in 61.85s | tests/ | 115a0dd + local |
+| EV-053 | 2026-12-26 | P03-T02 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_vector_store.py --tb=short` | 98 passed in 1.63s | tests/test_vector_store.py | edcb613 + local |
+| EV-054 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,477 passed in 26.31s | tests/ | edcb613 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -494,6 +496,17 @@ EV-037–039 used Windows, the repository .venv and `$env:MPLCONFIGDIR = Join-Pa
 - Future collaborators supply complete encoded blocks. VectorStore owns Float32 row handling, PayloadStore owns UTF-8 text, MetadataStore owns strict JSON and RecordDirectory owns RecordCodec entry conversion and ID-to-row mappings. None are implemented here. IO-001 measured 25 transfers instead of 100,000 for 4,096-entry directory blocks. This motivates one BinaryFile transfer per block, with batch tuning left to callers. No BaseStore performance measurement is claimed.
 
 EV-051 and EV-052 used the IO-001 Matplotlib cache setting. The full run includes the 62 focused cases and all 1,317 prior tests.
+
+### P03-T02 vector file contract
+
+[VectorStore](vectorforge/storage/vector_store.py) composes BaseStore for one data-root-relative vectors.vf file. The v1 header is immutable. Body rows contain only D consecutive little-endian Float32 values. A row occupies 4D bytes and starts at 64 + row × 4D. Checked positions include the complete row end and use BinaryFile's signed 64-bit limit. No public IDs, payloads, metadata or per-row markers are stored here.
+
+- create starts with zero visible rows. open requires a trusted committed_rows count and defaults to read-only. physical_size includes every byte, physical_rows counts complete physical rows, and committed_rows bounds visibility. Truncated committed data fails open. Partial or whole unexplained tails remain invisible and block append. Neither flush nor flush_and_sync publishes data.
+- append returns the physical row. append_rows returns the first row or the next physical position for an empty batch. Both reuse a single BaseStore append per call. Sequences reuse the core embedding validator. Numeric matrices receive vectorized type, width, range, finite and metric checks before writing. Conversion preserves values subject to Float32 rounding. A compatible contiguous matrix is passed as a memoryview without a full copy. Callers must keep inputs stable.
+- read_row and read_rows return read-only numerical results independent of file lifetime. All indices are checked before transfer. Adjacent requested rows are grouped up to config.block_rows, preserving order and duplicates. Persisted nonfinite data and cosine zero rows raise CorruptStorageError on access. Valid-looking bit changes cannot always be detected.
+- IO-001 measured 512-byte cached reads of 100K records at 8,255.02 ms individually versus 141.15 ms with batches of 4,096. This motivates contiguous transfers. No VectorStore speed claim follows. Callers size append batches and result sets to fit memory. Bulk conversion can allocate a complete matrix. No mapping, block iterator, ID resolution, manifest publication, rollback or crash recovery. Windows tested, Linux unverified.
+
+EV-053 and EV-054 used the IO-001 Matplotlib cache setting. The initial 92 cases passed in 2.73s. The final run includes six further schema and partial-append tests, the contiguous read fast path and all 1,379 previous cases.
 
 ## 9. Benchmark evidence register
 
@@ -664,6 +677,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-018 | FileHeaderCodec (DESIGN §§5.2, 5.7) | Fixed v1 fields and kind-specific widths. Separate structural decoding from external identity checks. Initialize only empty files. | P02-T02, EV-040 and EV-041 | SES-013 |
 | DEC-019 | RecordCodec (DESIGN §§5.4–5.5, 5.7) | Share structural validation across encoding and decoding. Separate unsigned representation limits from signed file positioning. Reject tombstones by default. | P02-T03, EV-042 and EV-043 | SES-014 |
 | DEC-020 | BaseStore (DESIGN §§5.6–5.7, 6) | Compose one BinaryFile per session. Check external identity and fixed visibility limit. Keep append and synchronization separate from publication. | P03-T01, EV-051–052 | SES-018 |
+| DEC-021 | VectorStore (DESIGN §§5.3, 5.7) | Separate committed visibility from physical rows. Stage packed little-endian numerical buffers and group adjacent reads without reordering. | P03-T02, EV-053–054 | SES-019 |
 
 ### New decision template
 
@@ -716,6 +730,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-016 | 2026-12-25 | P02-T05 on main at 6d39a00 | T04 confirmed complete. IO-001 measured and verified. Technical gate evidence complete, review pending. | benchmarks/file_io.py, benchmark results, tests/test_file_io_benchmark.py, docs/decisions/file_io.md, PROGRESS.md. No new commit. |
 | SES-017 | 2026-12-25 | Final P02 review on main at e6f52b6 | All five technical tasks accepted. No verified production defect or remaining technical blocker. P03 unstarted. | README.md, docs/phase_2_completion.md, PROGRESS.md. EV-048–050. No new commit. |
 | SES-018 | 2026-12-26 | P03-T01 on main at 115a0dd | Implemented and tested BaseStore. No specialized store or later task started. | vectorforge/storage/base_store.py, tests/test_base_store.py, PROGRESS.md. EV-051–052. No new commit. |
+| SES-019 | 2026-12-26 | P03-T02 on main at edcb613 | T01 confirmed complete. Implemented and tested VectorStore. No later task started. | vectorforge/storage/vector_store.py, tests/test_vector_store.py, PROGRESS.md. EV-053–054. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -739,10 +754,10 @@ Student review:
 
 ### Current handoff
 
-- P03-T01 is TESTED pending review. P03-T02 remains unstarted.
+- P03-T02 is TESTED pending review. P03-T03 remains unstarted.
 - See the [Phase 2 review](docs/phase_2_completion.md) for storage contracts and IO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,379 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,477 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001 and IO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness
@@ -759,5 +774,5 @@ Student review:
 - [ ] Accessible demo video <= 10 minutes linked from README.
 - [ ] Student can independently explain, justify and modify implementation.
 
-**Release status:** Phases 1 and 2 technically complete. Physical stores, retrieval, recovery, engine benchmarks and submission deliverables remain pending.
+**Release status:** Phases 1 and 2 technically complete. Phase 3 is in progress. Retrieval, recovery, engine benchmarks and submission deliverables remain pending.
 
