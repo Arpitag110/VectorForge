@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 26 December 2026 (SES-027)
+**Last updated:** 27 December 2026 (SES-028)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-027 started on clean main at f633039.
+**Repository inspection:** SES-028 started on clean main at 2aa2aab.
 
 > [Phase 1](docs/phase_1_completion.md), [Phase 2](docs/phase_2_completion.md) and [Phase 3](docs/phase_3_completion.md) are technically complete. Student assessment remains separate.
 
@@ -20,12 +20,12 @@
 | Verified completed tasks | 25/114 (21.93%) |
 | Verified core/baseline tasks completed | 25/94 (26.60%) |
 | Verified completed phases | 3/13 (23.08%, P01–P03 technical gates passed) |
-| Implementation tests executed | 1,722 passed, 0 failed, 0 skipped with warnings treated as errors (EV-070) |
+| Implementation tests executed | 1,795 passed, 0 failed, 0 skipped with warnings treated as errors (EV-072) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001, IO-001 and STO-001. Search benchmarks pending. |
-| Latest Git commit | f633039 (P03-T09). Phase 3 completion documentation is local. |
-| Current phase | P03 technically complete. P04 not started. |
-| Next proposed tasks | P04-T01 — Collection Catalog Manager, pending separate approval |
-| Implementation approval | Through Phase 3 completion review only |
+| Latest Git commit | 2aa2aab (Phase 3 completion). P04-T01 is local. |
+| Current phase | P04 — Database and Collection Management |
+| Next proposed tasks | Review P04-T01, then P04-T02 — Initial Manifest Manager |
+| Implementation approval | Through P04-T01 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -68,7 +68,7 @@ All four documents verified at the repository root in SES-002.
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 9 | DONE (100% technically complete) |
-| P04 | Database and Collection Management | 5 | 5 / 0 | 0 | NOT_STARTED |
+| P04 | Database and Collection Management | 5 | 5 / 0 | 0 | IN_PROGRESS (0% DONE, 1 TESTED) |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
 | P07 | Exact Search and Query Engine | 8 | 8 / 0 | 0 | NOT_STARTED |
@@ -137,7 +137,7 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
-| P04-T01 | catalog/catalog_manager.py | Core | NOT_STARTED | — |
+| P04-T01 | catalog/catalog_manager.py | Core | TESTED | EV-071, EV-072, DEC-029. Awaiting review. |
 | P04-T02 | catalog/manifest_manager.py (initial) | Core | NOT_STARTED | — |
 | P04-T03 | database.py | Core | NOT_STARTED | — |
 | P04-T04 | collection.py | Core | NOT_STARTED | — |
@@ -426,6 +426,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-068 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,722 passed in 54.32s | tests/ | c9ba157 + local |
 | EV-069 | 2026-12-26 | P03 review | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_base_store.py tests/test_vector_store.py tests/test_payload_store.py tests/test_metadata_store.py tests/test_record_directory.py tests/test_memory_mapper.py tests/test_block_reader.py tests/test_storage_integration.py tests/test_storage_benchmark.py` | 405 passed in 28.31s | tests/ | f633039 |
 | EV-070 | 2026-12-26 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,722 passed in 47.95s | tests/ | f633039 |
+| EV-071 | 2026-12-27 | P04-T01 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_catalog_manager.py --tb=short` | 73 passed in 9.92s | tests/test_catalog_manager.py | 2aa2aab + local |
+| EV-072 | 2026-12-27 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,795 passed in 91.23s | tests/ | 2aa2aab + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -578,6 +580,14 @@ EV-053 and EV-054 used the IO-001 Matplotlib cache setting. The initial 92 cases
 - EV-069 and EV-070 ran on Windows with MPLCONFIGDIR set to the vf-mpl-cache folder under TEMP. The 405 focused tests include 26 integration and 5 benchmark cases and are included in the full suite. All three README Python examples ran in order and produced the documented output.
 - Verified STO-001 against its source digest and recomputed timing, throughput and memory summary medians from the recorded trials. Reuse open snapshots where compatible. Budget directory memory and resident pages separately. Private NumPy mapping cleanup, external lifetime coordination and undetectable valid-looking corruption remain limitations.
 - P04-T01 is next. Public collections, manifest commits and recovery remain unimplemented. No assessment conducted.
+
+### P04-T01 — Collection Catalog Manager
+
+- CatalogManager(config).create() initializes a new root, collections/ and catalog.json. open() validates the whole snapshot before exposure. The v1 JSON object has format_version 1 and a collections mapping from exact case-sensitive names to canonical UUID strings. Only schema.json stores CollectionSchema fields, with enum values and ISO 8601 UTC timestamps. No name-derived paths. Symlinks and junctions at managed paths are rejected under a stable, trusted root.
+- register(schema) requires caller-prepared and synchronized files already in the final UUID directory. It checks schema equality, indexes/, the initial manifest and all four header-only files under storage/generation_001. Reload checks referenced generation, binary identities and minimum sizes without scanning bodies. Manifest management and staging remain future work. No automatic orphan cleanup.
+- Publication uses an exclusive same-directory temporary file, flush, file fsync, close, os.replace and parent fsync on POSIX. Pre-replace failures preserve the old file. A failed parent sync raises CommitUncertainError and invalidates the snapshot until reopen. Windows lacks portable parent directory fsync here. No power-loss guarantee, multiprocess lock or multi-file transaction.
+- One process-local RLock serializes catalog operations. Ordinary lookups see the last loaded immutable schemas. Register and orphan reporting refresh from disk under lock. Review corrected a stale-handle orphan classification risk and invalidated snapshots after failed reloads. For C collections and bounded schema sizes, open is O(C), dictionary lookup expected O(1), sorted listing and sorted publication O(C log C), cached space O(C). Orphan reporting additionally scans directories and sorts findings.
+- EV-071–072 ran on Windows with MPLCONFIGDIR under TEMP. Real Phase 3 files were used. Link detection and publication failures were simulated. POSIX directory sync remains untested. No Phase 4 work beyond T01.
 
 ## 9. Benchmark evidence register
 
@@ -767,6 +777,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-026 | BlockReader (DESIGN §§5.7, 7) | Resolve visible owners incrementally, preserve candidate occurrences and invalidate borrowed readers on session changes. | P03-T07, EV-063–064 | SES-024 |
 | DEC-027 | Storage integration fixtures | Use explicit test-controlled boundaries and independent expected file bytes. Keep orchestration exclusively in tests. | P03-T08, EV-065–066 | SES-025 |
 | DEC-028 | Storage benchmarking | Rotate equivalent write conditions and separate clean-process RSS, tracing and timing. Recommendations leave engine defaults unchanged. | P03-T09, STO-001 | SES-026 |
+| DEC-029 | Catalog registration (DESIGN §§5.6, 6.2) | Publish the minimal name-to-UUID registry last. Validate prepared artifacts and report orphan directories without deleting them. | P04-T01, EV-071–072 | SES-028 |
 
 ### New decision template
 
@@ -828,6 +839,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-025 | 2026-12-26 | P03-T08 on main at 42ad83c | T07 confirmed complete. Added and ran storage integration tests only. | tests/test_storage_integration.py, PROGRESS.md. EV-065–066. No new commit. |
 | SES-026 | 2026-12-26 | P03-T09 on main at c9ba157 | T08 confirmed complete. Executed and analyzed storage benchmark only. | benchmarks/storage*.py, benchmarks/results/storage/, docs/storage_benchmark.md, tests/test_storage_benchmark.py, PROGRESS.md. STO-001, EV-067–068. No new commit. |
 | SES-027 | 2026-12-26 | Phase 3 completion review at f633039 | Verified T01–T09, STO-001, regression and README examples. Gate passed. | README.md, docs/phase_3_completion.md, PROGRESS.md. EV-069–070. No new commit or Phase 4 work. |
+| SES-028 | 2026-12-27 | P04-T01 on main at 2aa2aab | Implemented and tested internal catalog primitives only. | vectorforge/catalog/{__init__,catalog_manager}.py, tests/test_catalog_manager.py, PROGRESS.md. EV-071–072. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -851,10 +863,10 @@ Student review:
 
 ### Current handoff
 
-- Phase 3 is technically complete. Next task is P04-T01 — Collection Catalog Manager, subject to approval.
+- P04-T01 is TESTED pending review. P04-T02 remains unstarted.
 - See the [Phase 3 report](docs/phase_3_completion.md) for storage interfaces and STO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,722 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,795 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001, IO-001 and STO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness
