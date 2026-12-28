@@ -2,11 +2,10 @@
 
 import json
 import os
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from dataclasses import fields
 from datetime import datetime
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from threading import RLock
 from typing import Iterator, Self
 from uuid import UUID
@@ -17,20 +16,18 @@ from ..core.exceptions import (
     CollectionExistsError, CollectionNotFoundError, CommitUncertainError,
     CorruptStorageError, StorageError, UnsupportedFormatError, ValidationError,
 )
-from ..core.models import CollectionSchema
+from ..core.models import CollectionManifest, CollectionSchema
 from ..core.validator import _validate_collection_name, validate_schema
 from ..storage.binary_file import BinaryFile
 from ..storage.file_header import FileHeader, FileHeaderCodec, FileKind
-from ..storage.record_codec import RecordCodec
+from ._json_file import _check, _sync_parent, decode_object, publish
+from .manifest_manager import ManifestManager
 
 __all__ = ["CatalogManager"]
 
 _VERSION = 1
 _LOCK = RLock()  # Serialize catalog publications across local handles, including first creation.
 _HEADER = FileHeaderCodec.HEADER_SIZE
-_INITIAL = dict(format_version=1, storage_generation=1, commit_sequence=0,
-                committed_vector_rows=0, active_vector_count=0, directory_entries=0,
-                payload_committed_bytes=_HEADER, metadata_committed_bytes=_HEADER, index=None)
 
 
 @contextmanager
@@ -44,34 +41,9 @@ def _access() -> Iterator[None]:
             raise StorageError("Catalog filesystem operation failed.") from exc
 
 
-def _check(path: Path, *, directory: bool = False) -> None:
-    if path.is_symlink() or path.is_junction():
-        raise CorruptStorageError("Catalog paths cannot be symbolic links or junctions.")
-    if not (path.is_dir() if directory else path.is_file()):
-        raise CorruptStorageError(f"Missing or invalid catalog path: {path.name}.")
-
-
-def _unique(pairs: list[tuple[str, object]]) -> dict:
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise CorruptStorageError("Duplicate JSON key.")
-    return obj
-
-
-def _nonfinite(token: str) -> None:
-    raise CorruptStorageError("Invalid JSON numeric constant.")
-
-
 def _read(path: Path) -> dict:
     _check(path)
-    try:
-        obj = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique,
-                         parse_constant=_nonfinite)
-    except (ValueError, RecursionError) as exc:
-        raise CorruptStorageError(f"Malformed {path.name}.") from exc
-    if not isinstance(obj, dict):
-        raise CorruptStorageError(f"Expected a JSON object in {path.name}.")
-    return obj
+    return decode_object(path.read_bytes(), path.name)
 
 
 def _version(obj: dict, field: str = "format_version") -> None:
@@ -112,27 +84,12 @@ def _read_schema(path: Path) -> CollectionSchema:
 
 def _check_files(folder: Path, schema: CollectionSchema, *, initial: bool) -> None:
     """Gate registration on the exact initial state. Never publish or repair manifests."""
-    state = _read(folder/"manifest.json")
-    _version(state)
-    if state.keys() != _INITIAL.keys():
-        raise CorruptStorageError("Unexpected manifest fields.")
-    for key in _INITIAL.keys() - {"index"}:
-        if type(state[key]) is not int or not 0 <= state[key] < 2**64:
-            raise CorruptStorageError("Invalid manifest integer.")
-    if initial and state != _INITIAL:
+    manager = ManifestManager(config=EngineConfig(data_root=folder.parent.parent), schema=schema)
+    state = manager.read()
+    if initial and state != CollectionManifest():
         raise CorruptStorageError("Registration requires the initial empty manifest.")
-    generation = state["storage_generation"]
-    rows = state["committed_vector_rows"]
-    entries = state["directory_entries"]
-    if (not generation or state["active_vector_count"] > min(rows, entries)
-            or state["index"] is not None and not isinstance(state["index"], dict)):
-        raise CorruptStorageError("Inconsistent manifest references.")
-    sizes = {
-        FileKind.VECTORS: _HEADER + rows * schema.dimensions * 4,
-        FileKind.PAYLOADS: state["payload_committed_bytes"],
-        FileKind.METADATA: state["metadata_committed_bytes"],
-        FileKind.DIRECTORY: _HEADER + entries * RecordCodec.ENTRY_SIZE,
-    }
+    generation = state.storage_generation
+    sizes = manager.expected_lengths(state)
     _check(folder/"indexes", directory=True)
     _check(folder/"storage", directory=True)
     storage = folder/"storage"/f"generation_{generation:03d}"
@@ -150,36 +107,10 @@ def _check_files(folder: Path, schema: CollectionSchema, *, initial: bool) -> No
             FileHeaderCodec.read(handle, expected)
 
 
-def _sync_parent(parent: Path) -> None:
-    """Windows has no portable directory fsync via the Python standard library."""
-    if os.name == "nt":
-        return
-    fd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-
-
 def _publish(path: Path, registry: dict[str, CollectionSchema]) -> None:
     document = {"format_version": _VERSION,
                 "collections": {name: str(s.collection_id) for name, s in registry.items()}}
-    temp = NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
-                              prefix=".catalog-", suffix=".tmp", delete=False)
-    try:
-        with temp:
-            json.dump(document, temp, ensure_ascii=False, allow_nan=False, sort_keys=True)
-            temp.flush()
-            os.fsync(temp.fileno())
-        os.replace(temp.name, path)
-    except BaseException:
-        with suppress(OSError):
-            Path(temp.name).unlink()
-        raise
-    try:
-        _sync_parent(path.parent)
-    except OSError as exc:
-        raise CommitUncertainError("Catalog replaced but directory sync failed. Reopen before retry.") from exc
+    publish(path, document, _sync_parent)
 
 
 class CatalogManager:
