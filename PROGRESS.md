@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 28 December 2026 (SES-030)
+**Last updated:** 28 December 2026 (SES-031)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-030 started on clean main at ce99bb7.
+**Repository inspection:** SES-031 started on clean main at 62b383a.
 
 > [Phase 1](docs/phase_1_completion.md), [Phase 2](docs/phase_2_completion.md) and [Phase 3](docs/phase_3_completion.md) are technically complete. Student assessment remains separate.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 27/114 (23.68%) |
-| Verified core/baseline tasks completed | 27/94 (28.72%) |
+| Verified completed tasks | 28/114 (24.56%) |
+| Verified core/baseline tasks completed | 28/94 (29.79%) |
 | Verified completed phases | 3/13 (23.08%, P01–P03 technical gates passed) |
-| Implementation tests executed | 1,958 passed, 0 failed, 0 skipped with warnings treated as errors (EV-077) |
+| Implementation tests executed | 1,997 passed, 0 failed, 0 skipped with warnings treated as errors (EV-079) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001, IO-001 and STO-001. Search benchmarks pending. |
-| Latest Git commit | ce99bb7 (P04-T02). P04-T03 is local. |
+| Latest Git commit | 62b383a (P04-T03). P04-T04 is local. |
 | Current phase | P04 — Database and Collection Management |
-| Next proposed tasks | Review P04-T03, then P04-T04 — Collection Manager |
-| Implementation approval | Through P04-T03 only |
+| Next proposed tasks | Review P04-T04, then P04-T05 — Catalog and Collection Integration |
+| Implementation approval | Through P04-T04 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -68,7 +68,7 @@ All four documents verified at the repository root in SES-002.
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 9 | DONE (100% technically complete) |
-| P04 | Database and Collection Management | 5 | 5 / 0 | 2 | IN_PROGRESS (40% DONE, 1 TESTED) |
+| P04 | Database and Collection Management | 5 | 5 / 0 | 3 | IN_PROGRESS (60% DONE, 1 TESTED) |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
 | P07 | Exact Search and Query Engine | 8 | 8 / 0 | 0 | NOT_STARTED |
@@ -139,8 +139,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 |---|---|---|---|---|
 | P04-T01 | catalog/catalog_manager.py | Core | DONE | EV-071, EV-072, DEC-029. Completion confirmed at 9ee9e89. |
 | P04-T02 | catalog/manifest_manager.py (initial) | Core | DONE | EV-073–075, DEC-030. Completion confirmed at ce99bb7. |
-| P04-T03 | database.py | Core | TESTED | EV-075–077, DEC-031. Awaiting review. |
-| P04-T04 | collection.py | Core | NOT_STARTED | — |
+| P04-T03 | database.py | Core | DONE | EV-075–077, DEC-031. Completion confirmed at 62b383a. |
+| P04-T04 | collection.py | Core | TESTED | EV-078, EV-079, DEC-032. Awaiting review. |
 | P04-T05 | Catalog/collection integration | Core | NOT_STARTED | — |
 
 ### P05 — Durable Writes, Bulk Insertion and Recovery
@@ -433,6 +433,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-075 | 2026-12-28 | P04-T01–T02 prerequisites | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_manifest_manager.py tests/test_catalog_manager.py --tb=short` | 192 passed in 16.08s | tests/test_manifest_manager.py, tests/test_catalog_manager.py | ce99bb7 |
 | EV-076 | 2026-12-28 | P04-T03 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_database.py --tb=short` | 44 passed in 15.16s | tests/test_database.py | ce99bb7 + local |
 | EV-077 | 2026-12-28 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,958 passed in 103.88s | tests/ | ce99bb7 + local |
+| EV-078 | 2026-12-28 | P04-T03–T04 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_collection.py tests/test_database.py --tb=short` | 83 passed in 34.51s | tests/test_collection.py, tests/test_database.py | 62b383a + local |
+| EV-079 | 2026-12-28 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,997 passed in 134.89s | tests/ | 62b383a + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -609,6 +611,13 @@ EV-053 and EV-054 used the IO-001 Matplotlib cache setting. The initial 92 cases
 - create_collection validates the schema and rejects name/UUID conflicts. A temporary root under collections/ preserves the UUID layout expected by ManifestManager. Publish schema, initialize and sync all four generation_001 headers, create the empty manifest and sync directories, then rename the UUID directory and register it last. Staging cleanup never removes a renamed collection. Report orphan paths explicitly via orphan_directories(). An uncertain publication closes the handle and requires reopening. No automatic recovery or transaction guarantee.
 - create_collection and get_collection return frozen CollectionSchema descriptors. list_collections returns sorted names. For C collections of bounded schema size, opening takes O(C) time and space, cached lookup expected O(1), listing and sorted catalog publication O(C log C) time and O(C) space. Orphan reporting also enumerates and sorts findings.
 - EV-075–077 ran on Windows with MPLCONFIGDIR under TEMP. A competing Python process was denied and OS ownership released after abrupt process exit. Linux flock and directory fsync remain untested. Windows lacks portable directory fsync. P04-T04 and public record operations remain unimplemented.
+
+### P04-T04 — Collection Manager
+
+- VectorForge.create_collection and get_collection now return Collection. Use .schema for the previous frozen descriptor. A new open verifies the persisted schema against the catalog, reads the manifest, pins its generation and bounds, and reconstructs RecordDirectory. MemoryMapper owns the validated VectorStore. BlockReader binds the mapper and directory. No public scan or write API was added.
+- One live handle per UUID. A per-session RLock covers record assembly, count, statistics and close. Database operations acquire the database lock before collection locks. Reads do not call back into the database. Closing any alias closes that session. get_collection opens a fresh snapshot afterwards. ExitStack unwinds failed opens and closes collection resources before releasing database ownership. The manifest stays pinned until reopen.
+- get validates the ID via the directory, raises RecordNotFoundError for unknown IDs and returns an owned VectorRecord. Frozen CollectionStats distinguishes committed bytes from physical file lengths across the four stores. Expected open time and directory space O(E) for E entries. Mapping spans O(ND) virtual bytes. Count and stats are O(1) in collection size. Expected retrieval time and output space O(D + P + M) for dimension D and requested payload and metadata bytes P and M. No full matrix copy.
+- EV-078–079 ran on Windows with MPLCONFIGDIR under TEMP. 39 new cases plus 44 database cases cover independent nonempty fixtures, uncommitted tails, schema and file faults, generation selection, ownership, cleanup and shutdown during a read. The prior database layout test now passes .schema to ManifestManager. No native Linux run, production data commits, recovery or P04-T05 work.
 
 ## 9. Benchmark evidence register
 
@@ -801,6 +810,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-029 | Catalog registration (DESIGN §§5.6, 6.2) | Publish the minimal name-to-UUID registry last. Validate prepared artifacts and report orphan directories without deleting them. | P04-T01, EV-071–072 | SES-028 |
 | DEC-030 | Manifest lifecycle (DESIGN §§5.6, 6.2–6.3) | Share strict JSON and atomic replacement, derive committed ends from validated state, keep physical checks and coordination external. | P04-T02, EV-073–074 | SES-029 |
 | DEC-031 | Database ownership and creation (DESIGN §§6.1, 6.2, 11) | Hold an OS lock for the database lifetime. Stage on the same filesystem, register last and expose frozen schema descriptors for now. | P04-T03, EV-075–077 | SES-030 |
+| DEC-032 | Collection read sessions (DESIGN §§5.7, 6.1, 11) | Share one manifest-pinned read handle per UUID and return independent records. Reuse the mapper-owned VectorStore. | P04-T04, EV-078–079 | SES-031 |
 
 ### New decision template
 
@@ -865,6 +875,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-028 | 2026-12-27 | P04-T01 on main at 2aa2aab | Implemented and tested internal catalog primitives only. | vectorforge/catalog/{__init__,catalog_manager}.py, tests/test_catalog_manager.py, PROGRESS.md. EV-071–072. No new commit. |
 | SES-029 | 2026-12-28 | P04-T02 on main at 9ee9e89 | Verified T01 and implemented initial manifest primitives. | vectorforge/catalog/{_json_file,catalog_manager,manifest_manager}.py, tests/test_manifest_manager.py, PROGRESS.md. EV-073–074. No new commit. |
 | SES-030 | 2026-12-28 | P04-T03 on main at ce99bb7 | Verified prerequisites and implemented the database controller only. | vectorforge/database.py, vectorforge/__init__.py, tests/test_database.py, PROGRESS.md. EV-075–077. No new commit. |
+| SES-031 | 2026-12-28 | P04-T04 on main at 62b383a | Completed read-only collection lifecycle and retrieval. | vectorforge/{collection,database}.py, tests/test_{collection,database}.py, PROGRESS.md. EV-078–079. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -888,10 +899,10 @@ Student review:
 
 ### Current handoff
 
-- P04-T03 is TESTED pending review. P04-T04 remains unstarted.
+- P04-T04 is TESTED pending review. P04-T05 remains unstarted.
 - See the [Phase 3 report](docs/phase_3_completion.md) for storage interfaces and STO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,958 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,997 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001, IO-001 and STO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness
@@ -908,5 +919,5 @@ Student review:
 - [ ] Accessible demo video <= 10 minutes linked from README.
 - [ ] Student can independently explain, justify and modify implementation.
 
-**Release status:** Phases 1–3 technically complete. Database creation and discovery are under review. Collection operations, recovery, search, search benchmarks and submission deliverables remain pending.
+**Release status:** Phases 1–3 technically complete. Collection reads are under review. Catalog integration, public writes, recovery, search, search benchmarks and submission deliverables remain pending.
 

@@ -53,7 +53,7 @@ def test_layout_and_discovery(tmp_path):
         before = (tmp_path/"catalog.json").read_bytes()
         assert json.loads(before)["collections"] == {
             s.name: str(s.collection_id) for s in (docs, images)}
-        for schema in (docs, images):
+        for schema in (docs.schema, images.schema):
             folder = tmp_path/"collections"/str(schema.collection_id)
             assert {p.name for p in folder.iterdir()} == {
                 "schema.json", "storage", "indexes", "manifest.json"}

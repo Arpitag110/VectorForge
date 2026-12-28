@@ -5,6 +5,7 @@ indicates ownership. Use a stable local filesystem and close before forking.
 """
 
 import os
+from contextlib import ExitStack
 from dataclasses import asdict, replace
 from io import FileIO
 from pathlib import Path
@@ -12,11 +13,12 @@ from tempfile import TemporaryDirectory
 from threading import RLock
 from types import TracebackType
 from typing import Self
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from .catalog._json_file import _check, _sync_parent, publish
 from .catalog.catalog_manager import CatalogManager
 from .catalog.manifest_manager import ManifestManager
+from .collection import Collection
 from .core.config import EngineConfig, load_config, validate_config
 from .core.enums import DataType, DistanceMetric
 from .core.exceptions import (
@@ -59,7 +61,7 @@ def _acquire(root: Path) -> FileIO:
 
 
 class VectorForge:
-    """Own one database root. Collection references are immutable schema snapshots."""
+    """Own one database root and its live collection sessions."""
 
     @classmethod
     def open(cls, path: str | Path | None = None, *, config: EngineConfig | None = None) -> Self:
@@ -78,6 +80,7 @@ class VectorForge:
         root = self._config.data_root
         self._folders = root / "collections"
         self._catalog = CatalogManager(self._config)
+        self._collections: dict[UUID, Collection] = {}
         try:
             root.mkdir(parents=True, exist_ok=True)
             _check(root, directory=True)
@@ -135,8 +138,8 @@ class VectorForge:
         self, name: str, dimensions: int, metric: DistanceMetric | str, *,
         dtype: DataType | str = DataType.FLOAT32, embedding_model: str | None = None,
         embedding_model_version: str | None = None,
-    ) -> CollectionSchema:
-        """Initialize and register a new empty collection, returning its frozen schema."""
+    ) -> Collection:
+        """Initialize, register and open an empty collection."""
         with self._lock:
             self._require_open()
             try:
@@ -180,13 +183,20 @@ class VectorForge:
                 raise
             except OSError as exc:
                 raise StorageError("Collection initialization failed.") from exc
-            return schema
+            return self.get_collection(schema.name)
 
-    def get_collection(self, name: str) -> CollectionSchema:
-        """Look up a registered collection by its exact name."""
+    def get_collection(self, name: str) -> Collection:
+        """Reuse one open session per registered UUID until explicitly closed."""
         with self._lock:
             self._require_open()
-            return self._catalog.lookup(name)
+            schema = self._catalog.lookup(name)
+            uid = schema.collection_id
+            handle = self._collections.get(uid)
+            if handle is None or handle.closed:
+                folder = self._catalog.collection_path(uid)
+                handle = Collection._open(self._config, folder, schema)
+                self._collections[uid] = handle
+            return handle
 
     def list_collections(self) -> tuple[str, ...]:
         """Return the registered names in deterministic order."""
@@ -201,10 +211,14 @@ class VectorForge:
             return self._catalog.orphan_directories()
 
     def close(self) -> None:
-        """Release ownership by closing the locked descriptor. Safe to repeat."""
+        """Close all collection resources before releasing database ownership."""
         with self._lock:
             try:
-                self._owner.close()
+                with ExitStack() as stack:
+                    stack.callback(self._owner.close)
+                    for collection in self._collections.values():
+                        stack.callback(collection.close)
+                    self._collections.clear()
             except OSError as exc:
                 raise StorageError("Unable to close database ownership file.") from exc
 
