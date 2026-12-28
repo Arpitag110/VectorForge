@@ -2,7 +2,7 @@
 
 import json
 import os
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import fields
 from datetime import datetime
 from pathlib import Path
@@ -148,11 +148,26 @@ class CatalogManager:
             _check(self._root, directory=True)
             if os.path.lexists(self._path):
                 raise StorageError("Catalog already exists.")
-            self._folders.mkdir(exist_ok=True)
+            try:
+                self._folders.mkdir()
+            except FileExistsError:
+                created = False
+            else:
+                created = True
             self._layout()
             if any(self._folders.iterdir()):
                 raise StorageError("Cannot initialize over existing collection data.")
-            _publish(self._path, {})
+            try:
+                _publish(self._path, {})
+            except CommitUncertainError:
+                raise
+            except StorageError:
+                # An empty layout left by this failed first publication would
+                # look like a lost catalog on retry. Never remove existing data.
+                if created:
+                    with suppress(OSError):
+                        self._folders.rmdir()
+                raise
             self._install({})
             return self
 
