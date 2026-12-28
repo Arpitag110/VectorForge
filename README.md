@@ -2,7 +2,7 @@
 
 VectorForge is an educational project for the ACM Student Chapter IIT Roorkee. Its goal is a persistent vector search engine built from scratch in Python and NumPy.
 
-**Phases 1–3 are technically complete.** VectorForge validates schemas, records and queries and stores embeddings, original document chunks, JSON metadata and ID mappings in four separate files. Internal readers can reconstruct a directory, retrieve a complete record by ID and stream visible vectors in bounded blocks. Callers currently supply trusted snapshot boundaries. Public collections, manifest publication, crash recovery, similarity scoring, search and indexes remain future work.
+**Phases 1–4 are technically complete.** VectorForge can create and reopen a database, register isolated collections and read committed records by ID. Each collection stores embeddings, original document chunks, JSON metadata and ID mappings in four files. A manifest defines the visible snapshot. The current public API creates empty collections. Tests supply nonempty snapshots. Durable public insertion, multi-file transactions, automatic crash recovery, search and indexing remain future work.
 
 ## Install from the repository root
 
@@ -25,6 +25,36 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e ".[dev,benchmark]"
 ```
+
+## Create and reopen a database
+
+Run this self-contained example in the activated Python interpreter. The temporary root is removed after both database sessions close. For persistent use, pass a dedicated directory such as `"./vectorforge_data"` to `VectorForge.open` and create each collection only once.
+
+```python
+from tempfile import TemporaryDirectory
+from vectorforge import VectorForge
+
+with TemporaryDirectory() as root:
+    with VectorForge.open(root) as db:
+        docs = db.create_collection(
+            name="documents", dimensions=384, metric="cosine",
+            embedding_model="example-model", embedding_model_version="v1",
+        )
+        db.create_collection("images", dimensions=128, metric="euclidean")
+        identity = docs.collection_id
+
+    with VectorForge.open(root) as db:
+        print(db.list_collections())
+        with db.get_collection("documents") as docs:
+            assert docs.collection_id == identity
+            print(docs.schema.dimensions, docs.count(), docs.stats().committed_bytes)
+```
+
+Expected output is `('documents', 'images')` followed by `384 0 256`. The four 64-byte headers account for the empty collection's committed storage.
+
+- One database handle owns a root. Repeated lookups share a collection handle. Closing it closes all aliases. Call `get_collection` again to reopen. Database closure releases its collection handles.
+- `collection.get(vector_id)` returns a detached `VectorRecord` for a committed ID and raises `RecordNotFoundError` for an unknown ID. See the [nonempty test fixture](tests/test_catalog_collection_integration.py) for the current read workflow.
+- `db.orphan_directories()` reports unregistered directories without deleting them. See the [Phase 4 report](docs/phase_4_completion.md) for ownership, failure handling and filesystem limitations.
 
 ## Validate a document chunk and a query
 
@@ -96,6 +126,8 @@ Creation is exclusive. Opening defaults to read-only. Callers must serialize wri
 
 ## Reopen a stored document chunk
 
+This low-level storage example bypasses the database controller. Use only a scratch directory for this exercise.
+
 Run this after the validation example in the same interpreter. It uses the validated `record` and `schema` and an empty temporary directory. Both optional fields are present in this example. The fixture explicitly selects the visibility bounds for one known record. Production readers must never infer a committed snapshot from physical file lengths.
 
 ```python
@@ -155,6 +187,7 @@ Run from the checkout with the virtual environment active.
 python -m pytest -q tests/test_core.py
 python -m pytest -q tests/test_binary_file.py tests/test_file_header.py tests/test_record_codec.py tests/test_binary_corruption.py
 python -m pytest -q tests/test_storage_integration.py
+python -m pytest -q tests/test_catalog_collection_integration.py
 python -m pytest -q
 python -B -m benchmarks.vector_representation
 python -B -m benchmarks.file_io
@@ -175,6 +208,9 @@ With only `.[dev]`, benchmark tests skip when their optional dependencies are mi
 | Path | Contents |
 |---|---|
 | `vectorforge/core/` | Enumerations, logical models, exceptions, configuration and validation |
+| `vectorforge/database.py` | Database ownership, collection creation and discovery |
+| `vectorforge/collection.py` | Read-only collection handles, committed record retrieval and statistics |
+| `vectorforge/catalog/` | Catalog and manifest validation and atomic JSON file replacement |
 | `vectorforge/storage/` | Binary access, codecs, BaseStore, VectorStore, PayloadStore, MetadataStore and RecordDirectory |
 | `vectorforge/memory/` | Read-only MemoryMapper and visibility-aware BlockReader |
 | `tests/` | Core contracts, integration workflows and benchmark checks |
@@ -182,4 +218,4 @@ With only `.[dev]`, benchmark tests skip when their optional dependencies are mi
 | `docs/` | Phase review and engineering decisions |
 | `pyproject.toml` | Package metadata, dependencies and test discovery |
 
-See the [design](DESIGN.md), [implementation plan](IMPLEMENTATION_PLAN.md) and [progress tracker](PROGRESS.md). The next planned task is P04-T01 — Collection Catalog Manager.
+See the [design](DESIGN.md), [implementation plan](IMPLEMENTATION_PLAN.md) and [progress tracker](PROGRESS.md). The next planned task is P05-T01 — Manifest Validation and Publication.
