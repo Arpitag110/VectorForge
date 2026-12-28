@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 28 December 2026 (SES-029)
+**Last updated:** 28 December 2026 (SES-030)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-029 started on clean main at 9ee9e89.
+**Repository inspection:** SES-030 started on clean main at ce99bb7.
 
 > [Phase 1](docs/phase_1_completion.md), [Phase 2](docs/phase_2_completion.md) and [Phase 3](docs/phase_3_completion.md) are technically complete. Student assessment remains separate.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 26/114 (22.81%) |
-| Verified core/baseline tasks completed | 26/94 (27.66%) |
+| Verified completed tasks | 27/114 (23.68%) |
+| Verified core/baseline tasks completed | 27/94 (28.72%) |
 | Verified completed phases | 3/13 (23.08%, P01–P03 technical gates passed) |
-| Implementation tests executed | 1,914 passed, 0 failed, 0 skipped with warnings treated as errors (EV-074) |
+| Implementation tests executed | 1,958 passed, 0 failed, 0 skipped with warnings treated as errors (EV-077) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001, IO-001 and STO-001. Search benchmarks pending. |
-| Latest Git commit | 9ee9e89 (P04-T01). P04-T02 is local. |
+| Latest Git commit | ce99bb7 (P04-T02). P04-T03 is local. |
 | Current phase | P04 — Database and Collection Management |
-| Next proposed tasks | Review P04-T02, then P04-T03 — Database Controller |
-| Implementation approval | Through P04-T02 only |
+| Next proposed tasks | Review P04-T03, then P04-T04 — Collection Manager |
+| Implementation approval | Through P04-T03 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -68,7 +68,7 @@ All four documents verified at the repository root in SES-002.
 | P01 | Core Foundation | 11 | 11 / 0 | 11 | DONE (100% technically complete) |
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 9 | DONE (100% technically complete) |
-| P04 | Database and Collection Management | 5 | 5 / 0 | 1 | IN_PROGRESS (20% DONE, 1 TESTED) |
+| P04 | Database and Collection Management | 5 | 5 / 0 | 2 | IN_PROGRESS (40% DONE, 1 TESTED) |
 | P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
 | P07 | Exact Search and Query Engine | 8 | 8 / 0 | 0 | NOT_STARTED |
@@ -138,8 +138,8 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
 | P04-T01 | catalog/catalog_manager.py | Core | DONE | EV-071, EV-072, DEC-029. Completion confirmed at 9ee9e89. |
-| P04-T02 | catalog/manifest_manager.py (initial) | Core | TESTED | EV-073, EV-074, DEC-030. Awaiting review. |
-| P04-T03 | database.py | Core | NOT_STARTED | — |
+| P04-T02 | catalog/manifest_manager.py (initial) | Core | DONE | EV-073–075, DEC-030. Completion confirmed at ce99bb7. |
+| P04-T03 | database.py | Core | TESTED | EV-075–077, DEC-031. Awaiting review. |
 | P04-T04 | collection.py | Core | NOT_STARTED | — |
 | P04-T05 | Catalog/collection integration | Core | NOT_STARTED | — |
 
@@ -430,6 +430,9 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-072 | 2026-12-27 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,795 passed in 91.23s | tests/ | 2aa2aab + local |
 | EV-073 | 2026-12-28 | P04-T01–T02 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_manifest_manager.py tests/test_catalog_manager.py --tb=short` | 192 passed in 13.87s | tests/test_manifest_manager.py, tests/test_catalog_manager.py | 9ee9e89 + local |
 | EV-074 | 2026-12-28 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,914 passed in 95.87s | tests/ | 9ee9e89 + local |
+| EV-075 | 2026-12-28 | P04-T01–T02 prerequisites | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_manifest_manager.py tests/test_catalog_manager.py --tb=short` | 192 passed in 16.08s | tests/test_manifest_manager.py, tests/test_catalog_manager.py | ce99bb7 |
+| EV-076 | 2026-12-28 | P04-T03 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_database.py --tb=short` | 44 passed in 15.16s | tests/test_database.py | ce99bb7 + local |
+| EV-077 | 2026-12-28 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 1,958 passed in 103.88s | tests/ | ce99bb7 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -598,6 +601,14 @@ EV-053 and EV-054 used the IO-001 Matplotlib cache setting. The initial 92 cases
 - CatalogManager now delegates manifest validation and length derivation. It still checks physical files and identities. Manifest publication checks forward, nonshrinking insertion-only transitions or unchanged data with a descriptor change. It never infers visibility from EOF or verifies that the caller staged and synchronized the referenced bytes.
 - Shared _json_file.py rejects duplicate keys and invalid JSON constants, flushes and fsyncs a same-directory temporary file, closes it and calls os.replace. A definite failure preserves prior state and attempts temporary cleanup. An indeterminate replacement or failed parent sync raises CommitUncertainError. Further writes on that handle require a successful read and caller reconciliation. Linux uses parent directory fsync subject to filesystem support. Windows skips parent sync. No cross-file atomicity, power-loss guarantee, locking by the manifest primitive or automatic recovery.
 - EV-073–074 on Windows used MPLCONFIGDIR under TEMP. 119 manifest and 73 catalog tests include real storage files, overflow boundaries, malformed state and injected pre/post-replacement failures. Native Linux durability remains untested. No P04-T03 work started.
+
+### P04-T03 — VectorForge Database Controller
+
+- Verified P04-T01 and T02 at 9ee9e89 and ce99bb7 with EV-075 covering catalog identity, duplicates, paths, orphans, initial manifest fields, checked lengths and atomic publication failures. VectorForge.open(path, config=...) uses an absolute data root and explicit path precedence. It initializes a new catalog or validates an existing one. A collections directory without a catalog is treated as corruption.
+- The open descriptor for .vectorforge.lock holds a nonblocking byte lock on Windows or advisory flock on Linux. The file stays in place. Context exit, explicit close and failed open release the descriptor. A per-handle RLock serializes create, lookup, listing, orphan reporting and close. Use a stable local root, cooperative owners and close before fork.
+- create_collection validates the schema and rejects name/UUID conflicts. A temporary root under collections/ preserves the UUID layout expected by ManifestManager. Publish schema, initialize and sync all four generation_001 headers, create the empty manifest and sync directories, then rename the UUID directory and register it last. Staging cleanup never removes a renamed collection. Report orphan paths explicitly via orphan_directories(). An uncertain publication closes the handle and requires reopening. No automatic recovery or transaction guarantee.
+- create_collection and get_collection return frozen CollectionSchema descriptors. list_collections returns sorted names. For C collections of bounded schema size, opening takes O(C) time and space, cached lookup expected O(1), listing and sorted catalog publication O(C log C) time and O(C) space. Orphan reporting also enumerates and sorts findings.
+- EV-075–077 ran on Windows with MPLCONFIGDIR under TEMP. A competing Python process was denied and OS ownership released after abrupt process exit. Linux flock and directory fsync remain untested. Windows lacks portable directory fsync. P04-T04 and public record operations remain unimplemented.
 
 ## 9. Benchmark evidence register
 
@@ -789,6 +800,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-028 | Storage benchmarking | Rotate equivalent write conditions and separate clean-process RSS, tracing and timing. Recommendations leave engine defaults unchanged. | P03-T09, STO-001 | SES-026 |
 | DEC-029 | Catalog registration (DESIGN §§5.6, 6.2) | Publish the minimal name-to-UUID registry last. Validate prepared artifacts and report orphan directories without deleting them. | P04-T01, EV-071–072 | SES-028 |
 | DEC-030 | Manifest lifecycle (DESIGN §§5.6, 6.2–6.3) | Share strict JSON and atomic replacement, derive committed ends from validated state, keep physical checks and coordination external. | P04-T02, EV-073–074 | SES-029 |
+| DEC-031 | Database ownership and creation (DESIGN §§6.1, 6.2, 11) | Hold an OS lock for the database lifetime. Stage on the same filesystem, register last and expose frozen schema descriptors for now. | P04-T03, EV-075–077 | SES-030 |
 
 ### New decision template
 
@@ -852,6 +864,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-027 | 2026-12-26 | Phase 3 completion review at f633039 | Verified T01–T09, STO-001, regression and README examples. Gate passed. | README.md, docs/phase_3_completion.md, PROGRESS.md. EV-069–070. No new commit or Phase 4 work. |
 | SES-028 | 2026-12-27 | P04-T01 on main at 2aa2aab | Implemented and tested internal catalog primitives only. | vectorforge/catalog/{__init__,catalog_manager}.py, tests/test_catalog_manager.py, PROGRESS.md. EV-071–072. No new commit. |
 | SES-029 | 2026-12-28 | P04-T02 on main at 9ee9e89 | Verified T01 and implemented initial manifest primitives. | vectorforge/catalog/{_json_file,catalog_manager,manifest_manager}.py, tests/test_manifest_manager.py, PROGRESS.md. EV-073–074. No new commit. |
+| SES-030 | 2026-12-28 | P04-T03 on main at ce99bb7 | Verified prerequisites and implemented the database controller only. | vectorforge/database.py, vectorforge/__init__.py, tests/test_database.py, PROGRESS.md. EV-075–077. No new commit. |
 
 ### Session update template (copy per session)
 
@@ -875,10 +888,10 @@ Student review:
 
 ### Current handoff
 
-- P04-T02 is TESTED pending review. P04-T03 remains unstarted.
+- P04-T03 is TESTED pending review. P04-T04 remains unstarted.
 - See the [Phase 3 report](docs/phase_3_completion.md) for storage interfaces and STO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
-- Use both dev and benchmark extras for all 1,914 tests. Isolated collection limitation tracked in ISS-004.
+- Use both dev and benchmark extras for all 1,958 tests. Isolated collection limitation tracked in ISS-004.
 - REP-001, IO-001 and STO-001 used synthetic data on Windows. Cached timings do not establish physical bandwidth. Python 3.12, Linux, power-loss behavior and search performance remain unverified.
 
 ## 13. Final submission readiness
@@ -895,5 +908,5 @@ Student review:
 - [ ] Accessible demo video <= 10 minutes linked from README.
 - [ ] Student can independently explain, justify and modify implementation.
 
-**Release status:** Phases 1–3 technically complete. Public collections, recovery, search, search benchmarks and submission deliverables remain pending.
+**Release status:** Phases 1–3 technically complete. Database creation and discovery are under review. Collection operations, recovery, search, search benchmarks and submission deliverables remain pending.
 
