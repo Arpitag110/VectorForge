@@ -218,4 +218,4 @@ With only `.[dev]`, benchmark tests skip when their optional dependencies are mi
 | `docs/` | Phase review and engineering decisions |
 | `pyproject.toml` | Package metadata, dependencies and test discovery |
 
-See the [design](DESIGN.md), [implementation plan](IMPLEMENTATION_PLAN.md) and [progress tracker](PROGRESS.md). The next planned task is P05-T01 — Manifest Validation and Publication.
+Phase 5 has started with [manifest validation and atomic publication](docs/manifest_publication.md). The next planned task is P05-T02 — Commit Manager. See the [design](DESIGN.md), [implementation plan](IMPLEMENTATION_PLAN.md) and [progress tracker](PROGRESS.md).

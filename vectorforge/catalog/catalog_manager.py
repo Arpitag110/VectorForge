@@ -18,8 +18,6 @@ from ..core.exceptions import (
 )
 from ..core.models import CollectionManifest, CollectionSchema
 from ..core.validator import _validate_collection_name, validate_schema
-from ..storage.binary_file import BinaryFile
-from ..storage.file_header import FileHeader, FileHeaderCodec, FileKind
 from ._json_file import _check, _sync_parent, decode_object, publish
 from .manifest_manager import ManifestManager
 
@@ -27,7 +25,6 @@ __all__ = ["CatalogManager"]
 
 _VERSION = 1
 _LOCK = RLock()  # Serialize catalog publications across local handles, including first creation.
-_HEADER = FileHeaderCodec.HEADER_SIZE
 
 
 @contextmanager
@@ -88,23 +85,10 @@ def _check_files(folder: Path, schema: CollectionSchema, *, initial: bool) -> No
     state = manager.read()
     if initial and state != CollectionManifest():
         raise CorruptStorageError("Registration requires the initial empty manifest.")
-    generation = state.storage_generation
-    sizes = manager.expected_lengths(state)
     _check(folder/"indexes", directory=True)
-    _check(folder/"storage", directory=True)
-    storage = folder/"storage"/f"generation_{generation:03d}"
-    _check(storage, directory=True)
-    for kind, size in sizes.items():
-        file = storage/(kind.name.lower() + ".vf")
-        _check(file)
-        expected = FileHeader(file_kind=kind, generation=generation,
-                              collection_uuid=schema.collection_id,
-                              dimensions=schema.dimensions if kind is FileKind.VECTORS else 0)
-        with BinaryFile.open(file) as handle:
-            physical = handle.size()
-            if not _HEADER <= size <= physical or (initial and physical != _HEADER):
-                raise CorruptStorageError("Collection file length is inconsistent.")
-            FileHeaderCodec.read(handle, expected)
+    tails = manager.validate_storage(state)
+    if initial and any(tails.values()):
+        raise CorruptStorageError("Registration requires header-only storage files.")
 
 
 def _publish(path: Path, registry: dict[str, CollectionSchema]) -> None:

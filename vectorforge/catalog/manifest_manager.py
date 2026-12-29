@@ -12,7 +12,8 @@ from ..core.exceptions import (
 )
 from ..core.models import CollectionManifest, CollectionSchema, IndexDescriptor
 from ..core.validator import validate_schema
-from ..storage.file_header import FileHeaderCodec, FileKind
+from ..storage.binary_file import BinaryFile
+from ..storage.file_header import FileHeader, FileHeaderCodec, FileKind
 from ..storage.record_codec import RecordCodec
 from ._json_file import _check, _sync_parent, decode_object, publish
 
@@ -52,6 +53,8 @@ class ManifestManager:
     def __init__(self, *, config: EngineConfig, schema: CollectionSchema) -> None:
         validate_config(config)
         self._schema = validate_schema(schema)
+        if schema.dimensions >= 2**32:
+            raise ValidationError("Vector dimensions exceed the uint32 storage format.")
         if type(schema.collection_id) is not UUID:
             raise ValidationError("Expected a collection UUID.")
         self._root = config.data_root.absolute()
@@ -112,6 +115,33 @@ class ManifestManager:
             FileKind.METADATA: state.metadata_committed_bytes,
         }
 
+    def validate_storage(self, state: CollectionManifest) -> dict[FileKind, int]:
+        """Check identities and minimum lengths. Return excess bytes per file, without repair."""
+        lengths = self.expected_lengths(state)
+        generation = state.storage_generation
+        storage = self._folder / "storage" / f"generation_{generation:03d}"
+        tails = {}
+        try:
+            self._check_folder()
+            _check(storage.parent, directory=True)
+            _check(storage, directory=True)
+            for kind, end in lengths.items():
+                path = storage / f"{kind.name.lower()}.vf"
+                _check(path)
+                expected = FileHeader(
+                    file_kind=kind, generation=generation, collection_uuid=self._schema.collection_id,
+                    dimensions=self._schema.dimensions if kind is FileKind.VECTORS else 0,
+                )
+                with BinaryFile.open(path) as handle:
+                    physical = handle.size()
+                    if physical < end:
+                        raise CorruptStorageError(f"{path.name} is shorter than {end} committed bytes.")
+                    FileHeaderCodec.read(handle, expected)
+                    tails[kind] = physical - end
+        except OSError as exc:
+            raise StorageError("Cannot inspect collection storage.") from exc
+        return tails
+
     def serialize(self, state: CollectionManifest) -> bytes:
         """Encode the exact nine-field object as strict UTF-8 JSON."""
         return json.dumps(_document(self.validate(state)), ensure_ascii=False, allow_nan=False,
@@ -171,12 +201,19 @@ class ManifestManager:
         self._write(state)
         return state
 
-    def publish_atomic(self, state: CollectionManifest) -> None:
-        """Replace a valid manifest without rolling back or skipping a data commit.
+    def publish_synced(self, state: CollectionManifest) -> None:
+        """Publish under exclusive ownership after the caller syncs all affected files.
 
-        The caller supplies an already prepared snapshot. This primitive never
-        writes data files, builds an index or decides which snapshot to publish.
+        Header and length checks cannot establish that earlier writes were synced.
+        Hold the writer lock across preparation, validation and publication.
         """
+        self._publish(state, check_storage=True)
+
+    def publish_atomic(self, state: CollectionManifest) -> None:
+        """Phase 4 JSON primitive. Caller supplies independently validated, synced storage."""
+        self._publish(state, check_storage=False)
+
+    def _publish(self, state: CollectionManifest, *, check_storage: bool) -> None:
         self._require_available()
         self.validate(state)
         previous = self.read()
@@ -193,4 +230,11 @@ class ManifestManager:
               or state.payload_committed_bytes < previous.payload_committed_bytes
               or state.metadata_committed_bytes < previous.metadata_committed_bytes):
             raise ValidationError("Invalid insertion-only manifest transition.")
+        elif state.index is not None:
+            raise ValidationError("A data commit must clear the index descriptor.")
+        elif state.metadata_committed_bytes == previous.metadata_committed_bytes + 1:
+            raise ValidationError("A metadata append cannot contain just one byte.")
+        if check_storage:
+            # Non-regression makes this check cover the previous ends as well.
+            self.validate_storage(state)
         self._write(state)

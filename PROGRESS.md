@@ -1,11 +1,11 @@
 # VectorForge — Development Progress Tracker
 
 **Initialized:** 23 December 2026  
-**Last updated:** 28 December 2026 (SES-033)
+**Last updated:** 29 December 2026 (SES-034)
 **Plan baseline:** IMPLEMENTATION_PLAN.md v1.0  
 **Design baseline:** DESIGN.md v1.0  
 **Development rules:** AGENTS.md  
-**Repository inspection:** SES-033 started on clean main at 840cb94.
+**Repository inspection:** SES-034 started on clean main at 73cd2a7.
 
 > [Phase 1](docs/phase_1_completion.md), [Phase 2](docs/phase_2_completion.md), [Phase 3](docs/phase_3_completion.md) and [Phase 4](docs/phase_4_completion.md) are technically complete. Student assessment remains separate.
 
@@ -17,15 +17,15 @@
 | Total implementation tasks | 114 |
 | Core/baseline tasks | 94 |
 | Stretch tasks | 20 |
-| Verified completed tasks | 30/114 (26.32%) |
-| Verified core/baseline tasks completed | 30/94 (31.91%) |
+| Verified completed tasks | 31/114 (27.19%) |
+| Verified core/baseline tasks completed | 31/94 (32.98%) |
 | Verified completed phases | 4/13 (30.77%, P01–P04 technical gates passed) |
-| Implementation tests executed | 2,033 passed, 0 failed, 0 skipped with warnings treated as errors (EV-083) |
+| Implementation tests executed | 2,068 passed, 0 failed, 0 skipped with warnings treated as errors (EV-085) |
 | Benchmarks executed | VAL-001, VAL-002, REP-001, IO-001 and STO-001. Search benchmarks pending. |
-| Latest Git commit | 840cb94 (P04-T05). Phase 4 completion documentation is local. |
-| Current phase | P04 technically complete. P05 not started. |
-| Next proposed tasks | P05-T01 — Manifest Validation and Publication, pending approval |
-| Implementation approval | Through Phase 4 completion review only |
+| Latest Git commit | 73cd2a7 (Phase 4 completion). P05-T01 is local. |
+| Current phase | P05 — Durable Writes, Bulk Insertion and Recovery |
+| Next proposed tasks | P05-T02 — Commit Manager, pending approval |
+| Implementation approval | Through P05-T01 only |
 | Academic AI-use permission | Student confirmed option 1 for generated implementation code |
 | Submission target | 20 January 2027 (competition schedule) |
 
@@ -69,7 +69,7 @@ All four documents verified at the repository root in SES-002.
 | P02 | Binary Storage Foundation | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
 | P03 | Physical Storage Engine | 9 | 9 / 0 | 9 | DONE (100% technically complete) |
 | P04 | Database and Collection Management | 5 | 5 / 0 | 5 | DONE (100% technically complete) |
-| P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 0 | NOT_STARTED |
+| P05 | Durable Writes, Bulk Insertion and Recovery | 8 | 8 / 0 | 1 | IN_PROGRESS (12.50%) |
 | P06 | Similarity Computation and Top-K | 7 | 7 / 0 | 0 | NOT_STARTED |
 | P07 | Exact Search and Query Engine | 8 | 8 / 0 | 0 | NOT_STARTED |
 | P08 | IVF and Custom K-Means | 10 | 10 / 0 | 0 | NOT_STARTED |
@@ -149,7 +149,7 @@ See IMPLEMENTATION_PLAN.md for dependencies and acceptance requirements.
 
 | Task ID | Module / activity | Priority | Status | Evidence / next action |
 |---|---|---|---|---|
-| P05-T01 | Manifest validation/publication | Core | NOT_STARTED | — |
+| P05-T01 | Manifest validation/publication | Core | DONE | EV-084–085, DEC-034. |
 | P05-T02 | consistency/commit_manager.py | Core | NOT_STARTED | — |
 | P05-T03 | storage/bulk_writer.py | Core | NOT_STARTED | — |
 | P05-T04 | collection.py insert/bulk_insert/get | Core | NOT_STARTED | — |
@@ -439,6 +439,8 @@ Checks used Windows and Python 3.13.7 from the repository root unless indicated.
 | EV-081 | 2026-12-28 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 2,033 passed in 146.12s | tests/ | 281f81c + local |
 | EV-082 | 2026-12-28 | P04 review | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_catalog_manager.py tests/test_manifest_manager.py tests/test_database.py tests/test_collection.py tests/test_catalog_collection_integration.py` | 311 passed in 63.74s | tests/ | 840cb94 |
 | EV-083 | 2026-12-28 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 2,033 passed in 365.67s | tests/ | 840cb94 |
+| EV-084 | 2026-12-29 | P05-T01 | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra tests/test_manifest_publication.py tests/test_manifest_manager.py tests/test_catalog_manager.py --tb=short -x` | 227 passed in 48.71s | tests/ | 73cd2a7 + local |
+| EV-085 | 2026-12-29 | Full regression | `.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider -W error -ra` | 2,068 passed in 163.70s | tests/ | 73cd2a7 + local |
 
 EV-005 also resolved the editable package to `vectorforge/__init__.py` from outside the repository.
 
@@ -637,6 +639,14 @@ EV-053 and EV-054 used the IO-001 Matplotlib cache setting. The initial 92 cases
 
 Catalog registration follows UUID directory preparation. Reads pin manifest bounds and shared sessions close before root release. Single-document replacement leaves coordinated writes and recovery pending. Windows lacks parent directory sync here. Linux and power-loss behavior were not verified in this run.
 
+### P05-T01 — Manifest validation and atomic publication
+
+Completed the task acceptance checks on Windows. The focused run included 35 new tests with real headers, independently packed records and simulated failures. Counter and transition rejection, exact and excess lengths, missing and truncated files, identity mismatches, invisible tails, index invalidation, reload, temporary cleanup and uncertain outcomes passed. EV-085 includes EV-084.
+
+Changed vectorforge/catalog/manifest_manager.py and vectorforge/catalog/catalog_manager.py. Added tests/test_manifest_publication.py and [publication contract](docs/manifest_publication.md). Updated README.md and PROGRESS.md. No format or dependency change.
+
+The caller must sync data before publish_synced. Validation checks four headers and minimum sizes without repair. Windows skips parent directory fsync. Linux and power-loss durability remain unverified. The Phase 5 gate remains open pending coordination, bulk insertion and recovery.
+
 ## 9. Benchmark evidence register
 
 ### IO-001 BinaryFile I/O experiment, 25 December 2026
@@ -830,6 +840,7 @@ The following are baseline design decisions inherited from DESIGN.md, not claims
 | DEC-031 | Database ownership and creation (DESIGN §§6.1, 6.2, 11) | Hold an OS lock for the database lifetime. Stage on the same filesystem, register last and expose frozen schema descriptors for now. | P04-T03, EV-075–077 | SES-030 |
 | DEC-032 | Collection read sessions (DESIGN §§5.7, 6.1, 11) | Share one manifest-pinned read handle per UUID and return independent records. Reuse the mapper-owned VectorStore. | P04-T04, EV-078–079 | SES-031 |
 | DEC-033 | First catalog publication | Preserve existing and uncertain layouts. On definite failure only attempt to remove the current attempt’s newly created empty directory. | P04-T05, EV-080–081 | SES-032 |
+| DEC-034 | Manifest boundaries | Share physical checks with the catalog. Require index removal on insertion. Preserve the Phase 4 JSON primitive for independently checked callers. | P05-T01, EV-084–085 | SES-034 |
 
 ### New decision template
 
@@ -897,6 +908,7 @@ Add verified defects or technical debt with task, repro steps, impact, responsib
 | SES-031 | 2026-12-28 | P04-T04 on main at 62b383a | Completed read-only collection lifecycle and retrieval. | vectorforge/{collection,database}.py, tests/test_{collection,database}.py, PROGRESS.md. EV-078–079. No new commit. |
 | SES-032 | 2026-12-28 | P04-T05 on main at 281f81c | Integration and first-catalog retry fix. | tests/test_catalog_collection_integration.py, vectorforge/catalog/catalog_manager.py, PROGRESS.md. EV-080–081. No new commit. |
 | SES-033 | 2026-12-28 | Phase 4 review at 840cb94 | Verified all four gate criteria and closed P04. | README.md, docs/phase_4_completion.md, PROGRESS.md. EV-082–083. No new commit. |
+| SES-034 | 2026-12-29 | P05-T01 | Validated storage-backed manifest publication and regression results. | EV-084–085, DEC-034. Changes local. |
 
 ### Session update template (copy per session)
 
@@ -920,7 +932,7 @@ Student review:
 
 ### Current handoff
 
-- Phase 4 technically complete. Next task P05-T01 — Manifest Validation and Publication, pending approval.
+- P05-T01 complete. Next task P05-T02 — Commit Manager, pending approval.
 - See the [Phase 3 report](docs/phase_3_completion.md) for storage interfaces and STO-001. Structural validation cannot detect arbitrary bit changes. Partial writes, cross-file publication and recovery require later coordination.
 - Pass raw mappings to preserve original input types. Persisted uniqueness still requires a stable active-ID lookup and future write coordination.
 - Use both dev and benchmark extras for all 2,033 tests. Isolated collection limitation tracked in ISS-004.
@@ -940,5 +952,5 @@ Student review:
 - [ ] Accessible demo video <= 10 minutes linked from README.
 - [ ] Student can independently explain, justify and modify implementation.
 
-**Release status:** Phases 1–4 technically complete. Public writes, recovery, search, search benchmarks and submission deliverables remain pending.
+**Release status:** Phases 1–4 technically complete. P05-T01 complete. Public writes, recovery, search, search benchmarks and submission deliverables remain pending.
 
