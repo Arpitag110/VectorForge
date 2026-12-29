@@ -5,7 +5,7 @@ The manifest chooses a visible prefix of each file. Physical EOF cannot do that 
 ## Calling contract
 
 1. Under exclusive ownership, use the trusted immutable collection schema. Keep the same generation and stable paths throughout publication.
-2. The caller must finish appends, flush buffers and fsync every affected data file before calling `ManifestManager.publish_synced(proposed)`. On any data sync failure, stop before publication. A successful size check cannot prove that dirty pages reached storage. The future Commit Manager owns this ordering.
+2. The caller must finish appends, flush buffers and fsync every affected data file before calling `ManifestManager.publish_synced(proposed)`. On any data sync failure, stop before publication. A successful size check cannot prove that dirty pages reached storage. The [Commit Manager](commit_manager.md) owns this ordering.
 3. The manager validates the proposed nine-field v1 state, reads the current manifest, checks the transition and calls `validate_storage(proposed)`. It then invokes the shared JSON publisher. Return without an exception means the configured synchronization steps succeeded.
 4. Use `read()` for the logical document and `validate_storage(state)` for physical verification. The latter returns excess byte counts keyed by FileKind. Zero means exact length. A positive count never grants visibility. No method here trims, repairs or refreshes open sessions.
 

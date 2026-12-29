@@ -50,6 +50,14 @@ class _Session:
         self.lock = RLock()
         self.pid = os.getpid()
         self.closed = False
+        self.config = config
+        self.folder = folder
+        self.schema = schema
+        self.load_snapshot()
+
+    def load_snapshot(self) -> None:
+        """Bind fresh readers under the stable session lock after releasing old handles."""
+        config, folder, schema = self.config, self.folder, self.schema
         manager = ManifestManager(config=config, schema=schema)
         state = manager.read()
         self.manifest = state
